@@ -1,0 +1,173 @@
+html {font:14px "Segoe UI",sans-serif;color:#e8f0e6;background:#d6ad76 url(oak.jpg) no-repeat center center;background-size:cover;}
+body {margin:0;width:*;height:*;overflow:hidden;}
+[hidden],dialog:not([open]) {display:none!important;}
+button {font:inherit;color:#e8f0e6;background:#233e3e;border:1px solid #557265;border-radius:5px;cursor:pointer;}
+button:hover {background:#345254;} button:disabled {opacity:.45;}
+.field {position:absolute;left:318px;right:0;top:0;bottom:94px;} canvas {width:*;height:*;display:block;}
+#loading {position:absolute;top:10px;left:10px;}
+.game-panel {background:#13212af4;border:1px solid #536c73;border-radius:8px;padding:8px;}
+#defense-panel {position:absolute;left:8px;top:8px;bottom:58px;width:288px;}
+.game-title {font-size:24px;margin:0 0 5px;color:#ffd273;}
+.hud-balances,.hud,.hud-stack,.hud-actions,.audio-controls {flow:horizontal;vertical-align:middle;border-spacing:6px;}
+.hud-balances {height:26px;} .gold-display{color:#efc781}.base-display{color:#bce39c}
+#build-grid {position:absolute;left:8px;top:76px;bottom:8px;overflow-y:auto;scrollbar-mapping:none;}
+#build-grid button {display:block;width:64px;height:64px;margin-bottom:5px;padding:2px;position:relative;}
+#build-grid kbd {position:absolute;top:3px;left:4px;color:#ffd273;} #build-grid svg {size:30px;display:block;margin:* auto 0;} #build-grid b {display:block;text-align:center;font-size:12px;}
+#inspection-rail {position:absolute;left:88px;right:8px;top:76px;bottom:8px;flow:vertical;border-spacing:8px;}
+#inspection-rail section {width:*;background:#172a32;border:1px solid #536c73;border-radius:6px;padding:7px;overflow-y:auto;} #tower-inspection{height:3*;}#creep-inspection{height:2*;}
+#inspection-rail h2 {font-size:14px;margin:0 0 8px;color:#bce39c;}#inspection-rail p{font-size:13px;color:#aec4bd;}
+#tower-stats,#creep-stats {flow:row(dt,dd);font-size:12px;margin:8px 0;}dt {width:*;color:#aec4bd;}dd{margin:0;text-align:right;}
+#upgrade-list {flow:horizontal;border-spacing:4px;} .upgrade-row {width:*;height:40px;flow:vertical;}#sell-tower{background:#443b35;}
+.hud {position:absolute;bottom:8px;left:8px;}.hud button {size:40px;padding:4px;} .hud svg {size:18px;}
+#wave-rail {position:absolute;left:318px;right:8px;bottom:8px;height:58px;}
+#wave-window{width:*;height:*;overflow:hidden;}#wave-tiles{width:max-content;height:58px;flow:horizontal;border-spacing:8px;}
+.wave-tile{display:block;position:relative;width:250px;height:40px;padding:7px;border-left-width:4px;text-align:left;background:#25363c;}.wave-tile:disabled {opacity:1;} .wave-tile strong,.wave-stats {display:block;} .wave-icon{size:20px;vertical-align:middle;margin-right:5px;}.wave-number{position:absolute;right:8px;top:8px;color:#ffd273;font-size:20px;}.wave-stats span{margin-right:8px;}
+#score-display {position:absolute;bottom:90px;right:8px;background:#172a32;color:#e8f0e6;padding:5px 9px;border-radius:6px;}
+#shade {position:absolute;left:0;top:0;right:0;bottom:0;background:#2c1d1455;}
+dialog {display:block;position:absolute;left:*;right:*;top:*;bottom:*;width:480px;max-height:85%;overflow-y:auto;background:#192a32;color:#d7e3da;border:1px solid #547064;border-radius:12px;padding:24px;}
+dialog h2{font-size:24px;color:#ffd273;margin:0 0 6px;}dialog p{color:#aec4bd;}dialog button{padding:8px 12px;min-height:24px;}
+#title-dialog{width:86%;max-width:1190px;height:72%;max-height:90%;padding:16px 24px;text-align:center;}
+#title-dialog h2{font-size:36px;}#title-dialog p{font-size:14px;margin:2px;}
+.mode-controls{text-align:left;flow:horizontal-wrap;border-spacing:12px 8px;margin:10px 0;}
+.mode-column{width:47%;}.mode-column>label,.mode-column>select{display:block;width:*;}
+#custom-settings{width:*;flow:horizontal-wrap;border-spacing:10px;}
+fieldset{width:30%;height:*;padding:8px;border:1px solid #557265;border-radius:6px;}legend{color:#ffd273;font-weight:bold;}
+.check-grid,.custom-grid,.custom-options{flow:horizontal-wrap;border-spacing:4px;}fieldset label{display:block;width:45%;font-size:14px;vertical-align:middle;}fieldset label.toggle{width:*;}
+select,input[type=number]{display:block;width:*;padding:4px 6px;color:#e8f0e6;background:#233e3e;border:1px solid #557265;border-radius:5px;}
+select option,select optgroup{background:#233e3e;color:#e8f0e6;}.setup-actions{flow:horizontal;horizontal-align:center;border-spacing:10px;} .end-primary{background:#ffd273;color:#202724;font-weight:bold;}
+#setup-tooltip{position:fixed;width:310px;padding:10px 12px;border:1px solid #ffd273;border-radius:6px;background:#18252d;color:#fff4de;text-align:left;}
+#creep-health{width:*;}#map-message,#review-summary{position:absolute;right:12px;top:8px;background:#172a32;padding:8px;color:#ffd273;}
+#custom-settings .settings-box {display:block;width:30%;height:156px;margin:0;padding:9px;border:1px solid #557265;border-radius:5px;}
+.settings-box h3{font-size:14px;font-weight:600;color:#ffd273;margin:0 0 6px;}
+.settings-box label{display:block;width:46%;font-size:14px;margin:0;height:auto;}
+.custom-grid label.toggle{display:block;width:96%;height:18px;}
+.custom-grid input[type=text]{display:block;width:*;height:20px;margin:0;color:#e8f0e6;background:#233e3e;border:1px solid #557265;border-radius:5px;padding:3px 6px;}
+.check-grid label,.custom-options label,.custom-grid label.toggle{vertical-align:middle;}
+.check-grid .choice-caption{display:inline-block;margin-left:5px;vertical-align:middle;}
+.check-grid img{size:15px;vertical-align:middle;}.check-grid label{height:20px;}
+.hud img{size:18px;vertical-align:middle;}#build-grid img{display:block;size:30px;margin:* auto 0;}
+dialog[open]{overflow-y:auto;}#title-dialog{border-color:#d1be86;}
+#end-dialog,#help-dialog,#quit-dialog{text-align:center;}#help-dialog p{text-align:left;}#setup-tooltip {z-index:50;}
+html {background-image:url(oak.png);}
+.game-title{color:#d6e6d5;font-weight:800;}.hud-balances{font-size:13px;border-spacing:16px;}.hud-balances b{font-size:16px;margin-left:5px;}
+.game-panel{font-size:12px;}#build-grid kbd{font:600 14px "Segoe UI",sans-serif;}#build-grid b{color:#ffdc9d;font-weight:500;font-size:12px;}#build-grid button[aria-pressed=true]{border-color:#ffd273;background:#3f4d3b;}
+.hud button{box-sizing:border-box;width:40px;height:40px;padding:1px 6px;background:#172a32e6;border:1px solid #3d535777;border-radius:4px;font-size:14px;}
+.wave-number {color:white;font-size:35px;font-weight:900;top:5px;right:7px;text-shadow:1px 1px 1px black;}
+.wave-stats,.wave-tile strong{font-size:14px;} .wave-stats{color:#dce7e5;font-weight:400;}
+#score-display{font-size:14px;padding:7px 10px;background:#172a32e6;border:1px solid #547064;}#total-score{color:#ffd273;}
+.end-screen {background:radial-gradient(ellipse at top,#34404f,#16262d 75%);border-color:#d1be86;box-shadow:0 14px 50px #050c1480;}
+#title-dialog h2{color:#ffc36a;}#new-game-heading{font-weight:900;}
+.mode-column{width:48.8%;}.setup-actions{width:*;border-spacing:12px;}#title-play{width:*;height:26px;} #restore-defaults{width:134px;height:26px;font-weight:700;}
+#title-dialog .preparation-note{margin-top:10px;}
+.settings-box label{color:#d7e3da;font-weight:400;}.settings-box{background:transparent;}.settings-box h3{background:#1c2d35;}
+#custom-settings input[type=checkbox] { size:15px; background:transparent; }
+#custom-settings input[type=checkbox]::marker { size:13px; background:#fff; border:1px solid #819094; }
+#custom-settings input[type=checkbox]:checked::marker { background:#fff url(path:M 1 5 L 4 8 L 11 1) no-repeat 50% 50%; background-size:11px 9px; stroke:#000; stroke-width:2px; fill:none; border:1px solid #819094; }
+#custom-settings input[type=checkbox]:tab-focus::marker { border-color:#ffd273; }
+#tower-name,#creep-name{color:#efc781;font-size:14px;}#tower-stats dt,#creep-stats dt{color:#aec4bd;}
+#tower-panel select{width:*;}#quit-dialog button,#end-dialog button{margin:3px 5px;}#help-dialog{max-width:90%;}
+#end-dialog h2 {font-size:50px;color:#ffc36a;}#end-dialog.won h2{color:#ffe075;}#end-score{margin:8px auto;width:75%;}#end-score div{flow:horizontal;}#end-score dd{width:*;text-align:right;}
+
+html.compact .field{left:0;top:92px;bottom:94px;}
+html.compact #defense-panel{left:8px;right:8px;width:auto;top:8px;bottom:auto;height:58px;overflow-x:auto;}
+html.compact #build-grid{left:82px;right:0;top:5px;bottom:3px;flow:horizontal;border-spacing:5px;overflow-x:auto;}
+html.compact #build-grid button{margin:0;size:48px;}
+html.compact #inspection-rail{position:fixed;left:8px;right:auto;top:94px;bottom:142px;width:190px;height:max-content;}
+html.compact #inspection-rail section{height:max-content;max-height:260px;}
+html.compact #inspection-rail section.is-empty{display:none;}
+html.compact #wave-rail{left:8px;}
+html.compact .hud{left:8px;bottom:90px;}
+html.compact .game-title{font-size:18px;margin:0;}
+html.compact .hud-balances{flow:vertical;height:34px;border-spacing:0;}
+html.compact #custom-settings .settings-box{width:44%;}
+html.compact .check-grid label,html.compact .custom-options label{width:45%;}
+
+.end-screen{background:#1a2b33 url(menu.png) no-repeat center;background-size:100% 100%;}
+
+/* Keep wrapping inside a card. Each desktop row has explicit siblings. */
+#title-dialog { flow:vertical; overflow:hidden; }
+#title-dialog .setup-scroll { width:*; height:*; min-height:0; overflow-y:auto; overflow-x:hidden; text-align:left; }
+#title-dialog .mode-controls { flow:horizontal; width:*; border-spacing:12px; }
+#title-dialog .mode-column { width:*; min-width:0; }
+#title-dialog.stack-mode .mode-controls { flow:vertical; }
+#title-dialog #custom-settings { flow:vertical; width:*; border-spacing:8px; }
+#title-dialog .settings-row { flow:horizontal; width:*; border-spacing:10px; }
+#title-dialog #custom-settings .settings-row .settings-box { width:*; min-width:0; height:auto; min-height:148px; }
+#title-dialog .setup-actions { margin-top:8px; }
+#title-dialog .custom-grid,#title-dialog .check-grid,#title-dialog .custom-options {flow:vertical;width:*;border-spacing:4px;}
+#title-dialog .field-row {flow:horizontal;width:*;border-spacing:7px;}
+#title-dialog .settings-box .field-row label {width:*;min-width:0;}
+
+#title-dialog .field-row { vertical-align:bottom; }
+#title-dialog select[type=dropdown] { height:26px; min-height:0; padding:0 3px; }
+#title-dialog select[type=dropdown] > caption { padding:0 4px; line-height:24px; vertical-align:middle; }
+#title-dialog select[type=dropdown] > button { width:22px; height:20px; min-height:0; padding:0; margin:* 0; }
+#title-dialog #custom-entrances { width:*; }
+#mode > popup.list { flow:horizontal; width:*; min-width:315px; height:242px; min-height:242px; max-height:242px; overflow:hidden; padding:4px; background:#233e3e; }
+#mode > popup.list > optgroup { display:block; flow:vertical; width:*; height:max-content; }
+#mode > popup.list option { display:block; height:20px; min-height:0; padding:1px 4px; white-space:nowrap; vertical-align:middle; }
+#mode > popup.list option:current,#mode > popup.list option:hover { background:#406061; }
+
+.field > canvas { position:absolute;left:0;top:0;right:0;bottom:0;width:*;height:*; }
+
+#end-dialog .dialog-actions { flow:horizontal; horizontal-align:center; vertical-align:middle; border-spacing:8px; }
+#end-dialog .dialog-actions button { height:40px; min-height:40px; padding:0 12px; margin:0; text-align:center; vertical-align:middle; line-height:40px; }
+
+/* Explicit geometry avoids Sciter collapsing a previously hidden dialog. */
+#quit-dialog { width:480px; max-width:90%; height:176px; min-height:176px; max-height:176px; padding:0; }
+#quit-dialog[open] { overflow:hidden; }
+#quit-dialog h2 { position:absolute; left:16px; right:16px; top:18px; height:32px; line-height:32px; margin:0; }
+#quit-dialog p { position:absolute; left:16px; right:16px; top:60px; height:32px; margin:0; }
+#quit-dialog .dialog-actions { position:absolute; left:12px; right:12px; top:108px; height:44px; flow:horizontal; horizontal-align:center; vertical-align:middle; border-spacing:12px; }
+#quit-dialog .dialog-actions button { display:block; horizontal-align:center; vertical-align:middle; width:120px; height:40px; min-height:40px; padding:0 12px; margin:0; text-align:center; font:600 14px "Segoe UI",sans-serif; color:#e8f0e6; line-height:40px; }
+
+/* Sciter's stretch margins center text within the button's actual content box. */
+button { vertical-align:middle; }
+button.center-label { flow:vertical; horizontal-align:center; vertical-align:middle; text-align:center; padding:0 12px; min-height:32px; }
+button.center-label > .button-label { display:block; width:*; height:max-content; margin:* 0; text-align:center; }
+.hud button.center-label { padding:0; min-height:0; }
+#pause { flow:vertical; horizontal-align:center; vertical-align:middle; padding:0; }
+#pause img { display:block; margin:* auto; }
+#title-dialog .setup-actions button { height:36px; min-height:36px; padding:0 12px; }
+#end-dialog .dialog-actions button { height:40px; min-height:40px; line-height:normal; padding:0 12px; }
+#help-dialog button.center-label,#activate-snap,#review-summary { min-height:32px; padding:0 12px; }
+#build-grid button { flow:vertical; horizontal-align:center; vertical-align:middle; }
+#build-grid button img { margin:0 auto; }
+.upgrade-row { flow:vertical; horizontal-align:center; vertical-align:middle; padding:0 4px; }
+.upgrade-row strong,.upgrade-row b { display:block; text-align:center; margin:0; }
+.wave-tile { flow:vertical; vertical-align:middle; }
+.wave-number { top:*; bottom:*; height:max-content; }
+
+#fps-display {position:absolute;top:8px;right:8px;z-index:2;width:max-content;padding:4px 6px;text-align:center;font:bold 14px Consolas,monospace;color:#fff;background:#172a32;border:1px solid #547064;border-radius:5px;pointer-events:none;}
+
+/* Shared end-of-game panel, styled after the online results screen. */
+#end-dialog { position:absolute; z-index:4; display:block; flow:vertical; width:480px; height:auto; padding:16px; border:1px solid #ffe075; border-radius:10px; background:#1a2b33 url(menu.png) no-repeat center; background-size:100% 100%; overflow-y:auto; }
+#end-dialog:not([open]) { display:none!important; }
+#end-dialog.lost { border-color:#ef6666; }
+#end-dialog .end-result-content { flow:vertical; width:*; }
+#end-dialog h2 { margin:0; font:900 64px "Segoe UI",sans-serif; text-align:center; color:#ffe075; }
+#end-dialog.lost h2 { color:#ff4545; }
+#end-dialog h2 img.defeat-title { display:block; width:4.85em; height:0.975em; margin:4px auto; }
+.hud .audio-controls button.center-label { width:44px; height:44px; padding:1px; font-size:12px; }
+.hud .audio-controls button[aria-pressed=false] { color:#ffb3a6; border-color:#91645f; }
+#end-description { margin:8px 0 12px; font-size:15px; text-align:center; }
+#end-score { flow:vertical; width:*; margin:0; font-size:16px; text-align:left; }
+#end-score div { flow:horizontal; width:*; height:32px; vertical-align:middle; border-spacing:20px; }
+#end-score dt { width:*; text-align:left; color:#d7e3da; vertical-align:middle; }
+#end-score dd { width:38%; margin:0; text-align:right; color:#ffd273; font:20px Consolas,monospace; white-space:nowrap; vertical-align:middle; }
+#end-score .score-total { border-top:1px solid #547064; padding-top:8px; }
+#end-score .score-total dt,#end-score .score-total dd { font-size:20px; font-weight:700; }
+#end-dialog .dialog-actions { flow:vertical; width:*; margin:12px 0 0; border-spacing:8px; }
+#end-dialog .dialog-actions button { font-weight:700; height:44px; min-height:44px; }
+#end-dialog .dialog-actions #end-restart { width:*; height:48px; border-color:#ffd273; }
+#end-review-row { flow:horizontal; width:*; border-spacing:8px; }
+#end-review-row button { width:*; }
+#review-summary { right:100px; top:8px; z-index:3; }
+#heat-legend { position:absolute; left:330px; top:8px; width:230px; padding:8px; color:#fff; background:#172a32; border:1px solid #547064; border-radius:5px; z-index:2; pointer-events:none; }
+#heat-legend b { color:#ffd273; }
+.heat-gradient { width:*; height:10px; margin:6px 0 3px; background:linear-gradient(to right,#0000ff,#00ffff,#00ff00,#ffff00,#ff0000); }
+.heat-labels { flow:horizontal; }
+.heat-labels span { width:*; }
+#heat-max { text-align:right; }
+#heat-hover { margin-top:5px; font-size:12px; }
+html.compact #heat-legend { left:8px; top:100px; }

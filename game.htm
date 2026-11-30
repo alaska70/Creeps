@@ -1,0 +1,1140 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111d26"><meta name="description" content="Build a maze of towers. Keep a route open and stop the creeps crossing the arena."><title>Creeps</title><link rel="stylesheet" href="native.css"></head>
+<body>
+<header class="hud"><div class="hud-stack"><div class="hud-actions"><button id="help" aria-label="How it works" aria-expanded="false">?</button></div><div class="audio-controls"><button id="music-toggle" type="button" aria-label="Music on" aria-pressed="true" title="Toggle background music">♫</button><button id="effects-toggle" type="button" aria-label="Sound effects on" aria-pressed="true" title="Toggle sound effects">🔊</button></div></div></header>
+<aside id="wave-rail" class="game-panel" aria-label="Wave queue"><div id="wave-window"><div id="wave-tiles"></div></div></aside>
+<div id="fps-display" aria-label="Frames per second">— FPS</div>
+<div id="score-display"><span id="active-mode">Classic · Normal</span> | Score <b id="total-score">0</b></div>
+<main><div class="field"><canvas id="floor" aria-hidden="true"></canvas><canvas id="world" aria-label="Maze defense. Click open tiles to build towers. Keep routes open between opposing gates. Press 1–8 to preview a tower, then click to build." role="img"></canvas><div id="loading"><span class="loading-hex">⬡</span><span>Loading…</span></div></div></main>
+<section id="defense-panel" class="game-panel" aria-label="Defense">
+<div class="balance-column"> <h1 class="game-title">Creeps</h1>
+ <div class="hud-balances"><span class="gold-display" aria-label="Gold balance"><span aria-hidden="true">◆</span><b id="gold">100</b></span><span class="base-display" aria-label="Lives"><span aria-hidden="true">♥</span><b id="health">100</b></span></div>
+</div>
+<div id="build-grid" aria-label="Tower types and build hotkeys">
+<button data-build="0" data-cost="5" aria-keyshortcuts="1" aria-pressed="false" aria-label="Pellet, 5 gold, hotkey 1" title="Pellet · 1 · 5G" disabled><kbd>1</kbd><img class="tower-icon" src="ui1.png"><b>5G</b></button>
+<button data-build="4" data-cost="15" aria-keyshortcuts="2" aria-pressed="false" aria-label="Squirt, 15 gold, hotkey 2" title="Squirt · 2 · 15G" disabled><kbd>2</kbd><img class="tower-icon" src="ui2.png"><b>15G</b></button>
+<button data-build="1" data-cost="20" aria-keyshortcuts="3" aria-pressed="false" aria-label="Dart, 20 gold, hotkey 3" title="Dart · 3 · 20G" disabled><kbd>3</kbd><img class="tower-icon" src="ui3.png"><b>20G</b></button>
+<button data-build="6" data-cost="50" aria-keyshortcuts="4" aria-pressed="false" aria-label="Missile, 50 gold, hotkey 4" title="Missile · 4 · 50G" disabled><kbd>4</kbd><img class="tower-icon" src="ui4.png"><b>50G</b></button>
+<button data-build="3" data-cost="50" aria-keyshortcuts="5" aria-pressed="false" aria-label="Freeze, 50 gold, hotkey 5" title="Freeze · 5 · 50G" disabled><kbd>5</kbd><img class="tower-icon" src="ui5.png"><b>50G</b></button>
+<button data-build="5" data-cost="100" aria-keyshortcuts="6" aria-pressed="false" aria-label="Bash, 100 gold, hotkey 6" title="Bash · 6 · 100G" disabled><kbd>6</kbd><img class="tower-icon" src="ui6.png"><b>100G</b></button>
+<button data-build="2" data-cost="100" aria-keyshortcuts="7" aria-pressed="false" aria-label="Boost, 100 gold, hotkey 7" title="Boost · 7 · 100G" disabled><kbd>7</kbd><img class="tower-icon" src="ui7.png"><b>100G</b></button>
+<button data-build="7" data-cost="50" aria-keyshortcuts="8" aria-pressed="false" aria-label="Snap, 50 gold, hotkey 8" title="Snap · 8 · 50G" disabled><kbd>8</kbd><img class="tower-icon" src="ui8.png"><b>50G</b></button>
+</div>
+
+<div id="inspection-rail">
+<section id="tower-inspection" aria-label="Tower details"><h2>Tower details</h2><p id="tower-empty">Select a placed tower.</p>
+ <div id="tower-panel" aria-label="Tower inspection and controls" hidden><strong id="tower-name"></strong><div id="upgrade-list"></div><p id="tower-details"></p><dl id="tower-stats"></dl><label for="target-preference">Targeting</label><select type="dropdown" id="target-preference"><option value="0">First</option><option value="1">Last</option><option value="2">Strongest</option><option value="3">Weakest</option><option value="4">Closest</option><option value="5">Boss</option><option value="6">Flying</option></select><button id="activate-snap" hidden>Activate Snap</button></div>
+</section>
+<section id="creep-inspection" aria-label="Creep details"><h2>Creep details</h2><p id="creep-empty">Select a creep on the battlefield.</p><div id="creep-panel" hidden><strong id="creep-name"></strong><progress id="creep-health" max="1" value="1" aria-label="Remaining health"></progress><dl id="creep-stats"></dl><p id="creep-ability"></p></div></section>
+</div>
+</section>
+<div hidden><span id="kills"></span><span id="creeps"></span><span id="paths"></span><span id="status"></span><span id="seed"></span><span id="cycle"></span><span id="clock"></span><span id="fps"></span><span id="heart-state"></span><span id="live-label"></span><div id="health-bar"></div></div>
+<div id="shade" hidden></div><section id="end-dialog" role="dialog" aria-modal="true" class="end-screen" aria-labelledby="end-title"><div class="end-result-content"><h2 id="end-title">DEFEAT</h2>
+<p id="end-description"></p><dl id="end-score"><div><dt>Gold earned</dt><dd id="score-gold">0</dd></div><div><dt>Creep HP destroyed</dt><dd id="score-hp">0</dd></div><div><dt id="score-lives-label">Lives preserved · 1,000G each</dt><dd id="score-lives">0</dd></div><div class="score-total"><dt>Total score</dt><dd id="score-total">0</dd></div></dl><div class="dialog-actions"><button id="end-restart" class="end-primary">New Game</button><div id="end-review-row"><button id="end-review">Review Final Map</button><button id="end-heat">Review Heat Map</button></div></div></div></section>
+<button id="review-summary" hidden>Return to Victory</button>
+<div id="heat-legend" hidden><b>Kill heat map</b><div class="heat-gradient"></div><div class="heat-labels"><span>Low kills</span><span id="heat-max">0 kills</span></div><div>Black = 0 kills</div><div id="heat-hover">Hover over a subsquare for its kill count.</div></div>
+<dialog id="title-dialog" class="end-screen" aria-labelledby="new-game-heading"><h2 id="new-game-heading">Creeps</h2>
+<div id="setup-tooltip" role="tooltip" hidden></div>
+<p>New game</p>
+<div class="setup-scroll"><div class="mode-controls">
+<div class="mode-column"><label for="mode">Game mode</label><select type="dropdown" id="mode">
+<optgroup label="Classic"><option value="Classic">Classic</option></optgroup>
+<optgroup label="Challenges"><option value="The 100">The 100</option><option value="Endless">Endless</option><option value="Speed">Speed</option><option value="15 Towers">15 Towers</option><option value="No Sell">No Sell</option><option value="No Splash">No Splash</option><option value="Splash Only">Splash Only</option><option value="Squirts">Squirts</option><option value="Fixed Maze">Fixed Maze</option><option value="Survivor">Survivor</option></optgroup>
+<optgroup label="Sandbox"><option value="10K Gold">10K Gold</option><option value="Unlimited Gold">Unlimited Gold</option><option value="Random">Random</option><option value="Trickle">Trickle</option><option value="AI Watch">AI Watch</option><option value="Custom Game">Custom Game</option></optgroup>
+</select><p id="mode-description"></p></div>
+<div class="mode-column"><label for="difficulty">Difficulty</label><select type="dropdown" id="difficulty"><option value="Easy">Easy</option><option selected>Normal</option><option value="Hard">Hard</option><option value="Expert">Expert</option><option value="Custom" disabled>Custom</option></select>
+<p id="difficulty-description"></p></div>
+</div><div id="custom-settings">
+<section class="settings-box"><h3>Available towers</h3><div><div id="custom-towers" class="check-grid"></div></div></section>
+<section class="settings-box"><h3>Campaign &amp; waves</h3><div class="custom-grid">
+<label>HP growth (%) <input id="custom-growth" type="text" min="5" max="25" step="1" value="10"></label>
+<label>Waves (0 = Endless) <input id="custom-waves" type="text" min="0" max="500" step="1" required value="50"></label>
+<label>Wave interval (s) <input id="custom-interval" type="text" min="5" max="60" value="30"></label>
+<label>Entrances <select type="dropdown" id="custom-entrances"><option value="1">One</option><option value="2" selected>Two</option></select></label>
+</div></section>
+<section class="settings-box"><h3>Economy &amp; lives</h3><div class="custom-grid">
+<label>Starting gold (0 = Unlimited) <input id="custom-gold" type="text" min="0" max="10000" value="100"></label>
+<label>Starting lives <input id="custom-lives" type="text" min="10" max="100" value="20"></label>
+<label>Interest (%) <input id="custom-interest" type="text" min="0" max="10" value="5"></label>
+<label>Resale (%) <input id="custom-resale" type="text" min="0" max="100" value="75"></label>
+</div></section>
+<section class="settings-box"><h3>Available creeps</h3><div><div id="custom-creeps" class="check-grid"></div></div></section>
+<section class="settings-box"><h3>Construction &amp; economy rules</h3><div class="custom-grid">
+<label>Maximum towers <input id="custom-towerLimit" type="text" min="0" max="2147483647" placeholder="Unlimited"></label>
+<label class="toggle"><input id="custom-fixed" type="checkbox"> Lock construction after preparation</label>
+<label class="toggle"><input id="custom-noSell" type="checkbox"> No selling after preparation</label>
+</div></section>
+<section class="settings-box"><h3>Wave &amp; automation rules</h3><div class="custom-options"><label><input id="custom-bosses" type="checkbox" checked> Boss waves</label>
+<label><input id="custom-early" type="checkbox" checked> Early-send bonuses</label>
+<label><input id="custom-random" type="checkbox"> Randomized waves</label>
+<label><input id="custom-trickle" type="checkbox"> Continuous spawning</label>
+<label><input id="custom-overlap" type="checkbox"> Overlapping automatic waves</label></div></section>
+</div></div>
+<p id="settings-error" role="alert"></p><div class="setup-actions"><button id="restore-defaults" type="button">Restore Defaults</button><button id="title-play" class="end-primary" disabled>Start</button></div><p class="preparation-note">Build your maze first. Press N when ready to send the first wave.</p></dialog>
+<dialog id="quit-dialog" aria-labelledby="quit-heading" aria-describedby="quit-description"><h2 id="quit-heading">Continue or quit?</h2><p id="quit-description">Continue playing or quit to the title screen.</p><div class="dialog-actions"><button id="continue-game" autofocus>Continue</button><button id="quit-game">Quit</button></div></dialog>
+<dialog id="help-dialog"><button id="close-help" aria-label="Close instructions">×</button><h2>Build the maze.</h2>
+<p>The battlefield is 26 small squares wide by 22 tall, with black approaches outside the entrances and exits. Gate squares inside the board have normal floor and can be built on, provided one small-square-wide route remains through each gate. Each regular wave sends two groups of ten creeps: one enters from the left and exits right, the other enters from the top and exits below. Boss waves send one boss from each entrance, except Groups: each entrance sends three mini-bosses sharing one normal boss’s HP and gold reward. All entrances and exits are six small squares wide (the same width as three original squares). Blue Groups form compact side-by-side rows. Creeps pass through one another and never block or slow each other. Every escape costs one life, including bosses.</p>
+<p>Choose a tower type from the grid or press its 1–8 hotkey. If you can afford it, a faded preview follows the cursor and snaps to the board squares; click to place it over a clear 2×2 block of small squares. Towers retain their original size. Pellet towers cost 5 gold. Press Escape to pause and choose Continue or Quit. Ordinary ground creeps use diagonal shortcuts without cutting through blocked corners. Jumpers can hop through nearby corner openings; Fliers fly over tower obstacles. Select a tower to inspect its statistics and change its targeting preference. First targets the shortest remaining route; Last targets the longest. Boss and Flying prioritize eligible creeps of those types. Clicking a creep overrides this priority when eligible. Every entrance and every grounded creep must retain a route to its opposite exit.</p>
+<p>Snap towers (8) cost 50G, with upgrades of 50/50/100/150/200G. They never fire automatically: select one during a wave and click Activate Snap to damage all creeps in its radius and consume the tower. Damage doubles at each upgrade, from 10 to 320; upgraded Snaps also briefly stun surviving creeps. Missile volleys can spread among multiple fliers.</p>
+<p>Select a tower and press U to upgrade it. All attack ranges are measured from the tower center. Star-shaped Pellet towers cost 5/10/20/40/120G to upgrade and reach 4.5 to 8.5 small squares and fire discrete pellets, slowing to one shot every 3 seconds at sniper level. Squirts cost 15G with 12/23/35/75/290G upgrades and target ground and air at 3 to 5 small squares, firing once every 0.4 to 0.32 seconds. Their final upgrade jumps damage from 5.5 to 30. Droplets travel at four small squares per second and damage creeps on arrival. Missiles reach 7 small squares when fully upgraded. Bash covers a centered 4×4 small-square area, including corners, and fires every 1.5 seconds; maximum damage is 49.5, triple its former value. Upgrades improve damage and stun duration. Each hit has a 25% chance to stun, lasting 0.3 to 1.3 seconds. Boost towers add only damage to immediately adjacent towers: 10% at base through 50% at maximum, with four upgrades costing 100G each and a 100G purchase price. Boosts stack, but never change range or firing rate. Freeze has a three-small-square center-based range until its final upgrade, when it reaches 5.175 squares. It shoots a transparent scattering of snowflakes in a straight line, expanding to the actual splash radius on impact. Freeze costs 50G, then 25/25/25/25/50G to upgrade, with trace damage, 10%–50% slowing and a larger final splash. Attack towers allow five upgrades and Boost towers allow four, instant during preparation or taking 3/6/9/12/15 seconds during play. Upgrading towers are inactive, and their in-flight attacks are cancelled. Hold S while selecting towers to immediately request each sale. S sells instantly for a full refund during preparation; during play, selling takes five seconds and refunds 75% of the total investment.</p>
+<p>Click a wave tile to send it and all preceding unsent waves immediately. Press Space to pause or resume. Press N to send the next wave early and earn 1G per whole second remaining on its automatic countdown. New Game gives you unlimited preparation time. Press N when ready; the first wave awards no early-send bonus. After starting, each send starts the next wave’s countdown using the selected wave interval. Automatic waves wait until all current waves finish spawning; early sends can overlap. Wave tiles continue left after wave 50 enters view and only light up when they reach the left edge. Regular creeps pay 3G throughout the first nine-wave cycle, 5G throughout the second, and 2G more per complete cycle. Bosses pay ten times that cycle’s regular reward, independently of health. Clearing a wave pays 5% interest on your unspent gold with no payout cap.</p>
+<p>Your score combines gold earned, actual creep HP destroyed, and 1,000G per remaining life at game end. Starting gold, sale refunds, and overkill do not count. Survive the selected campaign to win; Review Final Map lets you inspect towers after victory. Each nine-wave cycle consists of <span class="creep-reference" data-creep="0">Vanilla</span>, <span class="creep-reference" data-creep="1">Immune</span>, <span class="creep-reference" data-creep="3">Groups</span>, <span class="creep-reference" data-creep="2">Sprinter</span>, <span class="creep-reference" data-creep="7">Morph</span>, <span class="creep-reference" data-creep="6">Armored</span>, <span class="creep-reference" data-creep="4">Spawner</span>, <span class="creep-reference" data-creep="8">Jumper</span>, and <span class="creep-reference" data-creep="5">Flier</span>. After the first boss-free cycle, one boss replaces its matching regular wave in each cycle, rotating through that same order. Only the last two waves of a trailing incomplete cycle are bosses (or the single remaining wave if there is only one); in a 50-wave campaign, waves 46–48 are regular creeps and waves 49–50 are Sprinter and Morph bosses. The final boss has 18 times regular HP. <span class="creep-reference" data-creep="6">Armored</span> creeps have charcoal armor that absorbs a fixed amount per hit, scaling with wave difficulty, and move at 75% of normal speed. <span class="creep-reference" data-creep="7">Morph</span> creeps change form every three seconds among <span class="creep-reference" data-creep="0">Vanilla</span>, <span class="creep-reference" data-creep="2">Sprinter</span>, <span class="creep-reference" data-creep="1">Immune</span> and <span class="creep-reference" data-creep="6">Armored</span>, keeping their current HP. Each boss level sends one boss from each entrance, or three mini-bosses per entrance for Groups. Blue <span class="creep-reference" data-creep="3">Groups</span> arrive in compact side-by-side rows and resist slowing, pointed acute yellow triangles fly over the maze, and purple <span class="creep-reference" data-creep="1">Immune</span> creeps have eight perimeter protrusions. Freeze never targets them, and its splash cannot damage or slow them. Green figure-eight <span class="creep-reference" data-creep="4">Spawner</span> creeps arrive just before Jumpers. Orange, white-outlined <span class="creep-reference" data-creep="8">Jumper</span> creeps hop continuously and can exploit diagonal and staggered corner openings within four small squares, independently detecting each gap. They cannot cross solid towers and remain ground targets. At half HP they burst into two smaller circles, which can split once more into four. The pop throws children apart, bouncing off towers, with a chance to squeeze through corner joins. Face-joined towers remain solid. Spawner roots pay 2.5 times the standard wave bounty (rounded to whole gold, with the usual boss multiplier) when splitting; offspring pay nothing, while each escaped child costs a life. Red teardrop-shaped <span class="creep-reference" data-creep="2">Sprinter</span> creeps always move at twice the standard creep speed and do not sprint when damaged. Bash damages ground units throughout its centered 4×4 small-square area, including the corners; the area is fixed. Missile towers fire four missiles per volley at flying units, taking 0.6 seconds to reach their target. Darts cost 20G with 15/35/60/110/150G upgrades and deal area damage to ground units. Missile costs 50G with 30/50/75/125/310G upgrades. Bash costs 100G with 120/145/175/260/450G upgrades. Squirts target both ground and flying creeps. Pellet and Freeze towers can hit ground and air.</p>
+<p>Choose Classic, a Challenge, or Sandbox when starting a new game. Normal uses 20 lives and 100G; Easy has a single horizontal entrance and exit. Other modes may alter campaign length, tower availability, wave timing, or the economy. AI Watch retains the original 100-life demonstration. Custom Game lets you choose those settings individually.</p>
+<button id="restart">New game</button><button id="start-watching">Back to the maze</button></dialog>
+
+<div id="map-message" role="status" hidden></div><div id="engine"></div><script>const ep=Element.prototype;
+function def(obj,key,desc){if(!(key in obj))Object.defineProperty(obj,key,desc);}
+def(ep,'hidden',{get(){return this.hasAttribute('hidden')},set(v){if(v)this.setAttribute('hidden','');else this.removeAttribute('hidden')}});
+def(ep,'dataset',{get(){return new Proxy({},{get:(_,k)=>this.getAttribute('data-'+k),set:(_,k,v)=>{this.setAttribute('data-'+k,String(v));return true}})}});
+def(ep,'replaceChildren',{value:function(...items){this.innerHTML='';for(const n of items)this.appendChild(n)}});
+def(ep,'append',{value:function(...items){for(const n of items)this.appendChild(n)}});
+def(Document.prototype,'createElementNS',{value:function(ns,tag){return this.createElement(tag)}});
+def(globalThis,'matchMedia',{value:()=>({matches:false})});
+def(globalThis,'performance',{value:{now:()=>Date.now()}});
+def(globalThis,'devicePixelRatio',{value:1});
+def(globalThis,'innerWidth',{get(){return document.clientWidth}});
+def(globalThis,'innerHeight',{get(){return document.clientHeight}});
+def(globalThis,'ResizeObserver',{value:class {constructor(fn){this.fn=fn}observe(){document.on('size',this.fn)}disconnect(){document.off('size',this.fn)}}});
+function modals(){
+ for(const el of document.$$('dialog, #end-dialog')){
+  el.showModal=()=>{el.setAttribute('open','');el.open=true;document.$('#shade').hidden=false;};
+  el.close=()=>{el.removeAttribute('open');el.open=false;document.$('#shade').hidden=!document.$('dialog[open], #end-dialog[open]')};
+ }
+}
+ep.nativeAppend=function(...items){for(const n of items)this.appendChild(typeof n==='string'?document.createTextNode(n):n)};
+ep.nativeReplace=function(...items){this.innerHTML='';this.nativeAppend(...items)};
+function centerButtonLabels(){
+ for(const id of ['help','music-toggle','effects-toggle','activate-snap','end-restart','end-review','end-heat','review-summary','restore-defaults','title-play','close-help','restart','start-watching']){
+  const b=document.getElementById(id),label=document.createElement('span');
+  label.className='button-label';label.textContent=b.textContent;
+  b.nativeReplace(label);b.classList.add('center-label');
+ }
+}
+function adjustLayout(){
+ const w=document.clientWidth,h=document.clientHeight,dialog=document.$('#title-dialog'),tile=w<900?54:Math.max(48,Math.min(74,Math.floor((h-190)/8)));
+ document.classList.toggle('compact',w<900);
+ for(const b of document.$$('#build-grid button')){b.style.width=(tile-6)+'px';b.style.height=(tile-6)+'px';}
+ document.$('#inspection-rail').style.left=(w<900?8:tile+16)+'px';
+ const columns=w>=1100?3:w>=680?2:1;
+ const groups=document.getElementById('custom-settings');
+ if(groups.getAttribute('columns')!==String(columns)){
+  const cards=Array.from(groups.querySelectorAll('.settings-box'));
+  const oldRows=Array.from(groups.querySelectorAll('.settings-row'));
+  let row;
+  cards.forEach((card,index)=>{
+   if(index%columns===0){row=document.createElement('div');row.className='settings-row';groups.appendChild(row);}
+   row.appendChild(card);
+  });
+  for(const old of oldRows)old.remove();
+  groups.setAttribute('columns',String(columns));
+ }
+ dialog.classList.toggle('stack-mode',columns===1);
+ const dh=Math.min(h-42,columns<3?750:667);
+ dialog.style.height=dh+'px';
+ for(const d of document.$$('dialog:not(#title-dialog)'))d.style.height=(d.id==='help-dialog'?Math.min(h-100,620):d.id==='quit-dialog'?176:320)+'px';
+}
+function nativeKey(e){if(e.key)return e.key;if(e.keyCode===256)return 'Escape';if(e.keyCode===32)return ' ';return String.fromCharCode(e.keyCode||0);}
+function mixWaveColor(color){return '#'+[20,33,42].map((base,i)=>Math.round(base*.87+parseInt(color.slice(i*2+1,i*2+3),16)*.13).toString(16).padStart(2,'0')).join('')}
+
+function handler(el,name){const names={pointerover:'mousemove',pointerout:'mouseleave',pointermove:'mousemove',pointerleave:'mouseleave',pointerdown:'mousedown',input:'change'};return {set set(fn){el.addEventListener(names[name]||name,fn)}}}
+const $=id=>document.getElementById(id);
+const COLORS=['#e0e5e9','#d19aff','#ff4535','#42c9ff','#36ff80','#ffed35','#434e57','#ff65d6','#ff8b19'];
+const TOWER=['#b5ff65','#ffc54d','#54fff0','#a6f2ff','#36bfff','#ffd17b','#f5faff','#ff9c40'];
+const NAMES=['Pellet','Dart','Boost','Freeze','Squirt','Bash','Missile','Snap'];
+const BUILD_ORDER=[0,4,1,6,3,5,2,7];
+const MONSTERS=['Vanilla','Immune','Sprinter','Groups','Spawner','Flier','Armored','Morph','Jumper'];
+const CREEP_ORDER=[0,1,3,2,7,6,4,8,5];
+const monsterName=(kind,boss=false)=>MONSTERS[kind]+(boss?' Boss':'');
+const MODES={Classic:'Survive 50 waves. Build and upgrade your maze.', 'The 100':'Survive 100 waves.',Endless:'Keep going until all lives are lost.',Speed:'New waves every 15 seconds.','15 Towers':'At most 15 deployed towers.','No Sell':'No selling after preparation.','No Splash':'Single-target towers and Boost only.','Splash Only':'Area-effect towers and Boost only.',Squirts:'Squirt and Freeze towers only.','Fixed Maze':'3,000G. Build and upgrade only during preparation.',Survivor:'Every wave features Spawners, including bosses.','10K Gold':'Start with 10,000G.','Unlimited Gold':'Build and upgrade without spending gold.',Random:'Each wave has a randomly chosen creep type.',Trickle:'A continuous stream of creeps; no early sends.','AI Watch':'Watch the automated maze builder play.','Custom Game':'Configure your own game rules.'};
+const CUSTOM_DEFAULTS={gold:100,lives:20,growth:10,waves:50,interval:30,interest:5,resale:75,entrances:2};
+const FLAGS={bosses:'bosses',earlyBonus:'early',fixed:'fixed',noSell:'noSell',random:'random',trickle:'trickle',overlap:'overlap'};
+const UNLIMITED_TOWERS=2147483647;
+const FIELD_HELP={
+ mode:'Choose a predefined ruleset. Selecting one fills every setting below; editing any individual rule creates a Custom Game.',
+ difficulty:'Choose a starting difficulty preset. Its lives, gold, entrance count and HP growth are shown below; individual rules remain editable.',
+ 'custom-gold':'Gold available at the beginning of the game. Enter 0 for unlimited building and upgrades, or a starting balance of 50–10,000.',
+ 'custom-lives':'Lives available at the start. Each escaped creep costs one life; reaching zero ends the game.',
+ 'custom-interest':'Percentage of unspent gold awarded once when a wave clears, rounded to whole gold, with no payout cap.',
+ 'custom-resale':'Percentage of total tower purchase and upgrade investment refunded after a five-second sale during play. Preparation sales always refund 100%.',
+ 'custom-growth':'Percentage by which normal creep HP increases each wave, compounded from the previous wave.',
+ 'custom-waves':'Total number of waves to survive to win (1–500). Enter 0 for an endless campaign.',
+ 'custom-interval':'Seconds between automatic wave launches. The timer resets each launch; early sends can launch waves sooner.',
+ 'custom-entrances':'One entrance sends creeps left to right; two also send creeps top to bottom. Each has its own opposite exit.',
+ 'custom-towerLimit':'Maximum number of towers placed at once. Leave blank for unlimited; zero prevents building towers.',
+ 'custom-fixed':'When enabled, construction and upgrading are locked after the first wave starts.',
+ 'custom-noSell':'When enabled, towers cannot be sold after the first wave starts.',
+ 'custom-bosses':'Enable rotating boss replacements after the first complete creep cycle and bosses in up to the final two waves of a trailing incomplete cycle. Bosses have higher HP and bounties.',
+ 'custom-early':'Earn 1G per whole second left on the automatic countdown when you send a wave early. The first wave pays 0G.',
+ 'custom-random':'Choose each wave’s creep type randomly from the enabled creep types instead of following the normal sequence.',
+ 'custom-trickle':'Spawn creeps continuously rather than in separated groups; early wave sends are unavailable.',
+ 'custom-overlap':'Allow automatic waves to begin while previous waves are still spawning. Otherwise automatic launches wait for spawning to finish.',
+ 'restore-defaults':'Reset all rules to the Classic / Normal preset.',
+ 'title-play':'Start a new campaign with the displayed rules, replacing the current game. Build your maze before pressing N to launch the first wave.',
+ 'music-toggle':'Turn the mellow background music on or off independently of sound effects.',
+ 'effects-toggle':'Turn tower firing, explosions and creep defeat sounds on or off independently of music.'
+};
+const TOWER_HELP=['Cheap single-target pellets hit ground and flying creeps.','Arcing projectiles deal splash damage to ground creeps.','Increases adjacent towers’ damage; does not attack directly.','Slows ground and air creeps with icy splash damage; Immune creeps are unaffected.','Rapid single-target droplets hit ground and flying creeps.','Damages ground creeps in a fixed 4×4 area, with a chance to stun.','Fires volleys of four missiles at flying creeps only.','Manually triggered area explosion that consumes the tower.'];
+const CREEP_HELP=['Standard ground creep.','Unaffected by Freeze damage or slowing.','Moves twice as fast as standard creeps.','Travels in compact groups and resists slowing.','Splits into smaller creeps at half HP; only the original awards gold.','Flies directly across the maze, ignoring tower obstacles.','Moves slowly and absorbs a fixed amount of damage per hit.','Changes between Vanilla, Sprinter, Immune and Armored every three seconds.','Hops through nearby diagonal corner gaps and staggered tower openings within four small squares, but cannot cross solid towers. Each gap must be detected independently.'];
+function setupHelp(){
+ const dialog=$('title-dialog'),tip=$('setup-tooltip');
+ for(const [id,description] of Object.entries(FIELD_HELP)){
+  const el=$(id);el.setAttribute('data-help',description);el.closest?.('label')?.setAttribute('data-help',description);
+ }
+ for(const option of $('mode').querySelectorAll('option'))option.setAttribute('data-help',MODES[option.value]??'Choose this ruleset.');
+ for(const option of $('difficulty').querySelectorAll('option')){
+  const p=presets.find(p=>p.mode==='Classic'&&p.difficulty===option.value);
+  option.setAttribute('data-help',p?`${p.lives} lives, ${p.gold}G, ${p.entrances} entrance(s), ${p.growth}% HP growth in Classic.`:'Your individually edited settings.');
+ }
+ for(const option of $('custom-entrances').querySelectorAll('option'))option.setAttribute('data-help',option.value==='1'?'Left-to-right route only.':'Left-to-right and top-to-bottom routes.');
+ $('mode').addEventListener('mousedown',()=>{tip.hidden=true;});
+ function show(e){
+  if($('mode').state.ownspopup){tip.hidden=true;return;}
+  const el=e.target.closest?.('[data-help]');if(!el)return;
+  const message=el.getAttribute('data-help');if(!message)return;
+  tip.textContent=message;tip.hidden=false;
+  const rect=el.getBoundingClientRect(),box=tip.getBoundingClientRect();
+  tip.style.left=Math.max(8,Math.min(rect.left,document.clientWidth-box.width-8))+'px';
+  tip.style.top=(rect.bottom+box.height+8<document.clientHeight?rect.bottom+5:Math.max(8,rect.top-box.height-5))+'px';
+ }
+ handler(dialog,'pointerover').set=show;handler(dialog,'focusin').set=show;
+ handler(dialog,'pointerout').set=()=>{tip.hidden=true;};handler(dialog,'focusout').set=()=>{tip.hidden=true;};handler(dialog,'scroll').set=()=>{tip.hidden=true;};
+}
+// Gentle, original synthesized melody and independently muted combat effects.
+let audioContext,musicBus,effectBus,musicTimer,musicStep=0;
+function audioPreference(key){try{return localStorage.getItem('creeps-'+key)!=='off';}catch{return true;}}
+let musicEnabled=audioPreference('music'),effectsEnabled=audioPreference('effects');
+// Eight slow bars in C major: Cmaj7, Am7, Fmaj7, G6, Em7, Am7, Dm7, G6.
+const melody=[64,0,67,69,67,0,64,0,60,0,64,67,64,0,62,0,65,0,69,67,65,0,64,0,62,0,67,69,67,0,0,0,64,0,67,71,69,0,67,0,64,0,60,64,67,0,64,0,65,0,69,67,65,0,62,0,62,0,65,64,62,0,0,0];
+const harmony=[[48,55,59],[45,52,55],[41,48,52],[43,50,52],[40,47,50],[45,52,55],[50,57,60],[43,50,52]];
+const hz=n=>440*2**((n-69)/12);
+function tone(bus,freq,end,duration,volume,type='triangle',attack=.008,delay=0){
+ if(!audioContext||!bus||audioContext.state!=='running')return;
+ const t=audioContext.currentTime+delay,o=audioContext.createOscillator(),g=audioContext.createGain();
+ o.type=type;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,end),t+duration);
+ g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(volume,t+attack);g.gain.exponentialRampToValueAtTime(.001,t+duration);
+ o.connect(g);g.connect(bus);o.start(t);o.stop(t+duration+.01);
+}
+function musicBeat(){
+ if(!musicEnabled||!audioContext||document.hidden)return;
+ const n=melody[musicStep%melody.length];if(n)tone(musicBus,hz(n),hz(n),.72,.045,'sine',.055);
+ const bar=harmony[Math.floor(musicStep/8)%harmony.length];
+ if(musicStep%8===0)tone(musicBus,hz(bar[0]),hz(bar[0]),2.2,.055,'sine',.13);
+ if(musicStep%8===2||musicStep%8===6)for(const note of bar.slice(1))tone(musicBus,hz(note),hz(note),1.05,.022,'sine',.09);
+ musicStep++;
+}
+function audioSend(command){return nativeMedia(command);}
+function syncAudio(){
+ for(const [id,on,name] of [['music-toggle',musicEnabled,'Music'],['effects-toggle',effectsEnabled,'SFX']]){
+  const button=$(id);
+  button.querySelector('.button-label').textContent=name+' '+(on?'on':'off');
+  button.setAttribute('aria-pressed',String(on));
+  button.setAttribute('aria-label',(name==='SFX'?'Sound effects':name)+(on?' on':' off'));
+ }
+ audioSend(musicEnabled?'music-on':'music-off');
+ audioSend(effectsEnabled?'effects-on':'effects-off');
+}
+function setupAudio(){
+ musicEnabled=audioSend('read-music')!=='off';
+ effectsEnabled=audioSend('read-effects')!=='off';
+ syncAudio();
+ $('music-toggle').addEventListener('click',()=>{
+  musicEnabled=!musicEnabled;syncAudio();audioSend(musicEnabled?'save-music-on':'save-music-off');
+ });
+ $('effects-toggle').addEventListener('click',()=>{
+  effectsEnabled=!effectsEnabled;syncAudio();audioSend(effectsEnabled?'save-effects-on':'save-effects-off');
+  if(effectsEnabled)audioSend('4');
+ });
+}
+// Soft, rounded arcade Foley. Every transient has an envelope; no square-wave clicks.
+let softNoise;
+function hush(duration,volume,from,to,attack=.025,delay=0){
+ const a=audioContext,t=a.currentTime+delay;
+ if(!softNoise){
+  softNoise=a.createBuffer(1,a.sampleRate,a.sampleRate);
+  const samples=softNoise.getChannelData(0);
+  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+ }
+ const n=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
+ n.buffer=softNoise;f.type='lowpass';f.frequency.setValueAtTime(from,t);
+ f.frequency.exponentialRampToValueAtTime(to,t+duration);f.Q.value=.55;
+ g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(volume,t+attack);
+ g.gain.exponentialRampToValueAtTime(.001,t+duration);
+ n.connect(f);f.connect(g);g.connect(effectBus);n.start(t,Math.random()*.25);n.stop(t+duration);
+}
+function softDefeat(){
+ // A voiced "nnnooooo": nasal consonant, open rounded vowel, then a drawn-out falling cry.
+ const a=audioContext,t=a.currentTime,d=.96,o=a.createOscillator(),g=a.createGain();
+ o.type='sawtooth';o.frequency.setValueAtTime(205,t);o.frequency.exponentialRampToValueAtTime(245,t+.19);
+ o.frequency.exponentialRampToValueAtTime(115,t+d);
+ for(const [from,to,end,onset,level] of [[260,470,350,.055,.075],[1050,850,680,.004,.046],[2350,2450,2100,.001,.009]]){
+  const f=a.createBiquadFilter(),v=a.createGain();f.type='bandpass';f.Q.value=4;
+  f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(to,t+.17);
+  f.frequency.exponentialRampToValueAtTime(end,t+d);
+  v.gain.setValueAtTime(onset,t);v.gain.exponentialRampToValueAtTime(level,t+.17);
+  o.connect(f);f.connect(v);v.connect(g);
+ }
+ g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.55,t+.045);
+ g.gain.exponentialRampToValueAtTime(.82,t+.19);g.gain.exponentialRampToValueAtTime(.48,t+.60);
+ g.gain.exponentialRampToValueAtTime(.001,t+d);g.connect(effectBus);o.start(t);o.stop(t+d+.01);
+ tone(effectBus,205,240,.18,.029,'sine',.025);
+}
+const EFFECTS=[
+ // Pellet: puh-TOO.
+ ()=>{hush(.055,.036,600,280,.008);tone(effectBus,290,115,.12,.045,'sine',.018,.035);},
+ // Dart: soft "chew", a breath followed by a falling rounded note.
+ ()=>{hush(.15,.055,1250,330,.025);tone(effectBus,510,160,.18,.033,'triangle',.035,.025);},
+ null,
+ // Freeze: a very quiet, gently swelling breath of air.
+ ()=>hush(.48,.014,1050,480,.15),
+ // Squirt: three low, watery bloops.
+ ()=>{for(let i=0;i<3;i++)tone(effectBus,330+i*23,180+i*15,.105,.025,'sine',.018,i*.09);},
+ // Ground pound: preserve the original sound exactly.
+ ()=>tone(effectBus,100,35,.24,.15,'triangle'),
+ // Missile: three distinct pews with rounded attacks.
+ ()=>{for(let i=0;i<3;i++)tone(effectBus,760,155,.13,.044,'triangle',.014,i*.085);},
+ // Snap: a short, low-passed crack with a little body.
+ ()=>{hush(.085,.14,2100,540,.007);tone(effectBus,190,55,.15,.065,'triangle',.012);}
+];
+const lastEffect=new Map();
+function combatTone(type,sound){
+ const cooldown=type===4||type===6?.27:type==='defeat'?.96:type===3?.48:.09;
+ const now=performance.now()/1000;if(now-(lastEffect.get(type)??-Infinity)<cooldown)return;
+ lastEffect.set(type,now);audioSend(String(type));
+}
+function playCombat(before,after){
+ if(!effectsEnabled||!before||!after||before.cycle!==after.cycle)return;
+ const types=new Set(),fresh=t=>t>before.time&&t<=after.time;
+ for(const s of after.shots??[])if(fresh(s[5]))types.add(s[4]);
+ for(const s of after.shells??[])if(fresh(s[3]))types.add(s[4]?3:1);
+ for(const q of after.quakes??[])if(fresh(q.born))types.add(5);
+ if((after.snapBursts??[]).length>(before.snapBursts??[]).length|| (after.snapBursts??[]).some(s=>fresh(s.born)))types.add(7);
+ for(const type of types){const sound=EFFECTS[type];if(sound)combatTone(type,sound);}
+ if(after.kills>before.kills||(after.goldRewards??[]).some(r=>fresh(r.born)))combatTone('defeat',softDefeat);
+}
+let presets=[],baseMode='Classic',baseDifficulty='Normal';
+function restricted(type){const c=state?.config;return !!c&&(!c.towers.includes(type)||state.constructionLocked||state.towers.length>=c.towerLimit);}
+function canAfford(cost){return state.config?.unlimited||state.gold>=cost;}
+let engine,layout,state,canvas,ctx,observer,frame;
+let running=false,busy=false,paused=false,reviewing=false,selection=null,buildType=null,hoverCell=-1,previous=null;
+let heatCounts=[],heatMax=0,heatHover=-1;
+let lastPointer=null;
+let upgradeHeld=false,sellHeld=false,selectedCreepId=null;
+let width=0,height=0,scale=1,ox=0,oy=0,last=null,scheduledStepMs=0,nextHudRefresh=0;
+let previousAngles=null;
+let railPosition=0,railFrame=0,railCycle=-1;
+const waveNodes=new Map();
+let toastUntil=0;
+let canvasPixel=0,floorCanvas,floorCtx,floorStamp=null,sceneDirty=true,railStep=278;
+let lastRailTransform=null,railStatusDirty=true,railBoundary=-1;
+const hudWrites=new WeakMap();
+function writeHud(element,prop,value){
+ let cache=hudWrites.get(element);
+ if(!cache){cache={};hudWrites.set(element,cache);}
+ if(cache[prop]===value)return;
+ cache[prop]=value;element[prop]=value;
+}
+const reduced=globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const money=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:0});
+function point(x,y){return [ox+x*scale,oy+y*scale];}
+function tilePoint(index){return point(layout.tiles[index][2],layout.tiles[index][3]);}
+function buildingPoint(index,size=2){const [x,y]=tilePoint(index);return [x+layout.cellSize*scale*(size-1)/2,y+layout.cellSize*scale*(size-1)/2];}
+function buildingCells(index){return index>=0&&index%layout.columns<layout.columns-1&&Math.floor(index/layout.columns)<layout.rows-1?[index,index+1,index+layout.columns,index+layout.columns+1]:[];}
+function selectedTower(index){return state.towers.find(t=>(t.cells??[t.tile]).includes(index));}
+function polygon(x,y,r,sides,rotation=0){
+ ctx.beginPath();
+ for(let i=0;i<sides;i++){
+  const angle=rotation+i*Math.PI*2/sides;
+  const px=x+Math.cos(angle)*r,py=y+Math.sin(angle)*r;
+  if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+ }
+ ctx.closePath();
+}
+function star(x,y,r){
+ ctx.beginPath();
+ for(let i=0;i<10;i++){
+  const angle=-Math.PI/2+i*Math.PI/5,size=i%2?r*.43:r;
+  const px=x+Math.cos(angle)*size,py=y+Math.sin(angle)*size;
+  if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+ }
+ ctx.closePath();ctx.fill();
+}
+function resize(){
+ if(!canvas||!layout)return;
+ const field=canvas.parentElement;
+ const w=field.clientWidth,h=field.clientHeight,pixel=devicePixelRatio||1;
+ if(w<=0||h<=0)return;
+ if(w!==width||h!==height||!ctx||canvasPixel!==pixel){
+  width=w;height=h;canvasPixel=pixel;
+  // Sciter keeps a canvas graphics surface at its original allocation.
+  // Allocate both layers at the new size before opening their contexts.
+  const replaceLayer=old=>{
+   const next=old.cloneNode(false);
+   next.setAttribute('width',String(Math.round(w*pixel)));
+   next.setAttribute('height',String(Math.round(h*pixel)));
+   field.insertBefore(next,old);old.remove();return next;
+  };
+  floorCanvas=replaceLayer(floorCanvas);canvas=replaceLayer(canvas);
+  floorCtx=floorCanvas.getContext('2d');refreshCursor();ctx=canvas.getContext('2d');if(!ctx.roundRect)ctx.roundRect=(x,y,w,h,r)=>{ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()};if(!ctx.strokeText)ctx.strokeText=()=>{};
+  if(ctx.setTransform)ctx.setTransform(pixel,0,0,pixel,0,0);
+  if(floorCtx.setTransform)floorCtx.setTransform(pixel,0,0,pixel,0,0);
+ }
+ floorStamp=null;sceneDirty=true;railStep=0;
+ scale=Math.min((width-32)/((layout.columns+2*((layout.apronLength??0)+1))*layout.cellSize),(height-32)/((layout.rows+2*((layout.apronLength??0)+1))*layout.cellSize));
+ scale=Math.max(4,scale);ox=width/2;oy=height/2;
+ const rect=canvas.getBoundingClientRect(),mapWidth=layout.columns*layout.cellSize*scale,mapHeight=layout.rows*layout.cellSize*scale;
+ const dialog=$('end-dialog');
+ const panelWidth=Math.min(width-16,Math.max(440,mapWidth)),panelHeight=Math.min(height-16,Math.max(420,mapHeight));
+ const panelW=Math.max(180,panelWidth-34);
+ dialog.style.width=panelW+'px';
+ dialog.style.left=(rect.left+ox-panelWidth/2)+'px';
+ dialog.style.top=(rect.top+oy-panelHeight/2)+'px';
+ dialog.style.maxHeight=Math.max(140,panelHeight-34)+'px';
+ $('end-title').style.fontSize=(panelHeight<460?44:64)+'px';
+}
+let previousTime=0, visualTime=0, blend=1, clockOrigin=null;
+let intervalShots=[],intervalShells=[];
+function resetMotion(){
+ previous=null;previousAngles=null;clockOrigin=null;
+ intervalShots=state.shots;intervalShells=state.shells;
+ previousTime=visualTime=state.time;blend=1;
+}
+function advanceMotion(before,after,now){
+ if(after.time<=before.time)return;
+ previousTime=before.time;
+ // Keep flights that hit during this interval visible until their visual impact time.
+ intervalShots=before.shots.concat(after.shots.filter(s=>s[5]>before.time));
+ intervalShells=before.shells.concat(after.shells.filter(s=>s[3]>before.time));
+ previous=new Map(before.monsters.map(m=>[m[0],m]));
+ previousAngles=new Map(before.towers.map(t=>[t.tile,t.angle]));
+ // Play one simulation step behind the real clock. Keep its phase through timer jitter.
+ const firstOrigin=now-previousTime*1000;
+ if(clockOrigin===null)clockOrigin=firstOrigin;
+ else if((now-clockOrigin)/1000>after.time+.05)clockOrigin=firstOrigin;
+}
+function sampleMotion(now){
+ if(clockOrigin===null||state.time<=previousTime){visualTime=state.time;blend=1;return;}
+ visualTime=Math.max(previousTime,Math.min(state.time,(now-clockOrigin)/1000));
+ blend=(visualTime-previousTime)/(state.time-previousTime);
+}
+function monsterPoint(m){
+ const old=previous?.get(m[0]);
+ const t=blend;
+ return point(old?old[1]+(m[1]-old[1])*t:m[1],old?old[2]+(m[2]-old[2])*t:m[2]);
+}
+function monsterShape(x,y,r,kind,generation=0){
+ ctx.beginPath();
+ if(kind===1){
+  for(let i=0;i<64;i++){const a=i*Math.PI/32,bump=i%8===0?1.22:i%8===1||i%8===7?1.15:1,px=x+Math.cos(a)*r*bump,py=y+Math.sin(a)*r*bump;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}
+ }
+ else if(kind===2){ctx.moveTo(x-r*1.65,y);ctx.bezierCurveTo(x+r*.3,y-r*.95,x+r*1.05,y-r*.6,x+r*1.05,y);ctx.bezierCurveTo(x+r*1.05,y+r*.6,x+r*.3,y+r*.95,x-r*1.65,y);}
+ else if(kind===3)ctx.rect(x-r*.84,y-r*.84,r*1.68,r*1.68);
+ else if(kind===4&&generation===0){
+  // Trace the outside of both overlapping circles explicitly. Sciter can
+  // omit a lobe when consecutive counterclockwise arcs share endpoints.
+  const a=Math.acos(.6/.7),sweep=Math.PI*2-2*a;
+  for(const side of [-1,1]){
+   const start=side===-1?-a:Math.PI-a;
+   for(let i=0;i<=24;i++){
+    const angle=start-sweep*i/24;
+    const px=x+side*r*.6+Math.cos(angle)*r*.7,py=y+Math.sin(angle)*r*.7;
+    if(side===-1&&i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+   }
+  }
+ }
+ else if(kind===5){ctx.moveTo(x+r*1.5,y);ctx.lineTo(x-r,y-r*.65);ctx.lineTo(x-r,y+r*.65);}
+ else if(kind===6){ctx.moveTo(x-r*.6,y-r*.8);ctx.bezierCurveTo(x+r*1.55,y-r*1.45,x+r*1.55,y+r*1.45,x-r*.6,y+r*.8);ctx.quadraticCurveTo(x+r*.42,y,x-r*.6,y-r*.8);}
+ else if(kind===8){ctx.moveTo(x-r,y+r*.8);ctx.lineTo(x-r,y);ctx.bezierCurveTo(x-r,y-r*1.3,x+r,y-r*1.3,x+r,y);ctx.lineTo(x+r,y+r*.8);ctx.lineTo(x+r*.36,y+r*.8);ctx.lineTo(x+r*.36,y);ctx.quadraticCurveTo(x+r*.36,y-r*.48,x,y-r*.48);ctx.quadraticCurveTo(x-r*.36,y-r*.48,x-r*.36,y);ctx.lineTo(x-r*.36,y+r*.8);}
+ else ctx.arc(x,y,r,0,Math.PI*2);
+ ctx.closePath();
+}
+function drawMonsterEyes(r,dark=false,splitter=false){
+ // Local +X is forward; the body and eyes share the creep's travel heading.
+ ctx.fillStyle=dark?'#e3e8ed':'#101820';
+ for(const side of [-1,1]){
+  ctx.beginPath();ctx.arc(r*(splitter?.76:dark?.65:.38),side*r*.18,Math.max(.65,r*.1),0,Math.PI*2);ctx.fill();
+ }
+}
+function drawTowerIcon(type,x,y,r,level=0){
+  ctx.fillStyle=TOWER[type];
+  if(type===0){star(x,y,r);if(level===5){ctx.fillStyle='#d7ebc3';ctx.fillRect(x,y-r*.12,r*1.45,r*.24);}}
+  else if(type===1){polygon(x,y,r*.9,4,Math.PI/4);ctx.fill();}
+  else if(type===2){ctx.fillRect(x-r,y-r*.24,r*2,r*.48);ctx.fillRect(x-r*.24,y-r,r*.48,r*2);}
+  else if(type===3){
+   ctx.strokeStyle=TOWER[3];ctx.lineWidth=2;ctx.beginPath();
+   for(let i=0;i<6;i++){const a=i*Math.PI/3;ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);}ctx.stroke();
+  }else if(type===4){
+   ctx.fillStyle='#36bfff';ctx.strokeStyle='#b9eeff';ctx.lineWidth=1.5;
+   ctx.beginPath();ctx.moveTo(x+r,y);ctx.quadraticCurveTo(x-r,y-r*1.3,x-r,y);ctx.quadraticCurveTo(x-r,y+r*1.3,x+r,y);ctx.fill();ctx.stroke();
+  }else if(type===5){
+   ctx.fillRect(x-r*.75,y-r*.18,r*1.3,r*.36);
+   ctx.fillRect(x+r*.3,y-r*.75,r*.48,r*1.5);
+  }else if(type===6){
+   for(const offset of [-.66,-.22,.22,.66]){
+    ctx.fillStyle='#f5faff';ctx.beginPath();ctx.roundRect(x-r*.8,y+r*offset-r*.09,r*1.35,r*.18,r*.1);ctx.fill();
+    ctx.fillStyle='#ffb36d';ctx.beginPath();ctx.moveTo(x+r*.8,y+r*offset);ctx.lineTo(x+r*.35,y+r*offset-r*.09);ctx.lineTo(x+r*.35,y+r*offset+r*.09);ctx.closePath();ctx.fill();
+   }
+  }else if(type===7){star(x,y,r);ctx.strokeStyle='#fff1d2';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,r*.45,0,Math.PI*2);ctx.stroke();}
+}
+function drawUpgradeDots(x,y,size,level){
+ ctx.fillStyle='#fff';
+ for(let i=0;i<Math.min(5,Math.max(0,level));i++){
+  ctx.beginPath();ctx.arc(x+size*(-.28+i*.14),y+size*.35,size*.028,0,Math.PI*2);ctx.fill();
+ }
+}
+function previewAvailable(){
+ return buildType!==null&&state&&!document.querySelector('dialog[open], #end-dialog[open]')&&!busy&&!state.autoPlay&&!state.gameOver&&
+  !restricted(buildType)&&canAfford(Number(document.querySelector('[data-build="'+buildType+'"]').dataset.cost));
+}
+function refreshCursor(){
+ if(!canvas)return;
+ canvas.style.cursor='url("crosshair.svg") 16 16, crosshair';
+}
+let previewState=null,previewCell=-1,previewType=null,previewValid=false;
+function drawBuildPreview(){
+ if(hoverCell<0||!previewAvailable())return;
+ const [x,y]=buildingPoint(hoverCell),cell=layout.cellSize*scale*2;
+ if(previewState!==state||previewCell!==hoverCell||previewType!==buildType){
+  previewValid=engine.invokeMethodAsync('CanBuild',hoverCell,buildType);
+  previewState=state;previewCell=hoverCell;previewType=buildType;
+ }
+ ctx.save();ctx.globalAlpha=.42;
+ ctx.fillStyle='#192c32';ctx.fillRect(x-cell*.42,y-cell*.42,cell*.84,cell*.84);
+ drawTowerIcon(buildType,x,y,cell*.33*.9);
+ ctx.globalAlpha=1;
+ ctx.strokeStyle=previewValid?'#00ff00':'#ff0000';ctx.lineWidth=3;
+ ctx.strokeRect(x-cell*.5+1.5,y-cell*.5+1.5,cell-3,cell-3);
+ ctx.restore();
+}
+function drawFloor(ctx,cell){
+ const stamp=state.quakes.length?state.time:'still';
+ if(floorStamp===stamp)return;
+ floorStamp=stamp;
+ ctx.clearRect(0,0,width,height);
+ const left=ox-layout.columns*cell/2,top=oy-layout.rows*cell/2;
+ // No opaque undercoat: the oak grain remains continuous beneath the floor.
+ for(let i=0;i<layout.tiles.length;i++){
+  let [x,y]=tilePoint(i);
+  const quake=state.quakes.find(q=>q.cells.includes(i));
+  if(quake&&!reduced){const age=state.time-quake.born;x+=Math.sin(age*110+i)*2.2;y+=Math.cos(age*90+i)*1.6;}
+  ctx.fillStyle=(layout.tiles[i][0]+layout.tiles[i][1])%2?'#2b3e4273':'#2e424514';
+  ctx.fillRect(x-cell*.49,y-cell*.49,cell*.98,cell*.98);
+  if(quake){ctx.fillStyle='#f5d5a3'+Math.round(Math.max(0,1-(state.time-quake.born)/.4)*65).toString(16).padStart(2,'0');ctx.fillRect(x-cell*.49,y-cell*.49,cell*.98,cell*.98);}
+ }
+ // The boundary is solid everywhere except the four crossing gates.
+ const right=left+layout.columns*cell,bottom=top+layout.rows*cell;
+ ctx.strokeStyle='#f0f4ed';ctx.lineWidth=cell;ctx.lineCap='butt';
+ ctx.beginPath();
+ for(const y of [top-cell/2,bottom+cell/2]){
+  if(state.config?.entrances===1){ctx.moveTo(left-cell,y);ctx.lineTo(right+cell,y);continue;}
+  ctx.moveTo(left-cell,y);ctx.lineTo(ox-cell*(layout.gateWidth??3)/2,y);ctx.moveTo(ox+cell*(layout.gateWidth??3)/2,y);ctx.lineTo(right+cell,y);
+ }
+ for(const x of [left-cell/2,right+cell/2]){
+  ctx.moveTo(x,top);ctx.lineTo(x,oy-cell*(layout.gateWidth??3)/2);ctx.moveTo(x,oy+cell*(layout.gateWidth??3)/2);ctx.lineTo(x,bottom);
+ }
+ ctx.stroke();
+}
+function heatColor(count,max){
+ if(count<=0||max<=0)return '#000000';
+ const hue=4*(1-Math.min(1,count/max)),x=Math.round(255*(1-Math.abs(hue%2-1)));
+ const rgb=hue<1?[255,x,0]:hue<2?[x,255,0]:hue<3?[0,255,x]:[0,x,255];
+ return '#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+function drawHeatMap(cell){
+ ctx.fillStyle='#000000';ctx.fillRect(0,0,width,height);
+ for(let i=0;i<layout.tiles.length;i++){
+  const count=heatCounts[i]??0;if(count<=0)continue;
+  const [x,y]=tilePoint(i);
+  ctx.fillStyle=heatColor(count,heatMax);
+  ctx.fillRect(x-cell*.5,y-cell*.5,cell,cell);
+ }
+ const left=ox-layout.columns*cell/2,top=oy-layout.rows*cell/2;
+ const right=left+layout.columns*cell,bottom=top+layout.rows*cell;
+ ctx.strokeStyle='#ffffff';ctx.lineWidth=1;ctx.beginPath();
+ for(let q=0;q<=layout.columns;q++){const x=left+q*cell;ctx.moveTo(x,top);ctx.lineTo(x,bottom);}
+ for(let r=0;r<=layout.rows;r++){const y=top+r*cell;ctx.moveTo(left,y);ctx.lineTo(right,y);}
+ ctx.stroke();
+ if(heatHover>=0){
+  const [x,y]=tilePoint(heatHover);
+  ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(x-cell*.46,y-cell*.46,cell*.92,cell*.92);
+ }
+}
+let fpsDisplay, fpsSampleStart=null, fpsFrames=0;
+function resetFrameTiming(){
+ last=null;scheduledStepMs=0;fpsSampleStart=null;fpsFrames=0;
+ if(state)resetMotion();
+}
+function sampleFrameRate(now){
+ if(document.hidden){resetFrameTiming();return;}
+ if(fpsSampleStart===null){fpsSampleStart=now;return;}
+ fpsFrames++;
+ const elapsed=now-fpsSampleStart;
+ if(elapsed<1000)return;
+ writeHud(fpsDisplay,'textContent',Math.round(1000*fpsFrames/elapsed)+' FPS');
+ fpsSampleStart=now;fpsFrames=0;
+}
+function draw(){
+ if(!running)return;
+ frame=requestAnimationFrame(draw);
+ const now=performance.now();
+ sampleFrameRate(now);
+ if(!state||document.hidden)return;
+ const modal=!!document.querySelector('dialog[open], #end-dialog[open]');
+ try{advanceGame(now,modal);}catch(error){console.error(error);running=false;message('Game interrupted. Reload to restart.');$('map-message').hidden=false;return;}
+ const toast=$('map-message'),hideToast=toastUntil<=performance.now();
+ if(toast.hidden!==hideToast)toast.hidden=hideToast;
+ animateWaveRail();
+ const moving=!paused&&!state.gameOver&&!state.wave.preparing&&!modal;
+ if(!sceneDirty&&!moving)return;
+ sceneDirty=false;
+ sampleMotion(now);
+ const cell=layout.cellSize*scale;
+ drawFloor(floorCtx,cell);
+ ctx.clearRect(0,0,width,height);
+ if(reviewing==='heat'){drawHeatMap(cell);return;}
+ ctx.textAlign='center';
+ if(selection?.kind==='tile'){
+  const selected=selectedTower(selection.id);
+  const [x,y]=selected?buildingPoint(selected.tile,selected.size??2):tilePoint(selection.id),size=selected?cell*(selected.size??2):cell;
+  ctx.strokeStyle='#ffe6a9';ctx.lineWidth=2;ctx.strokeRect(x-size*.47,y-size*.47,size*.94,size*.94);
+  if(selected){
+   ctx.fillStyle='#d4efae07';ctx.strokeStyle='#d4efae80';ctx.lineWidth=1;
+   if(selected.type===2||selected.type===5){for(const index of selected.affectedCells){const [sx,sy]=tilePoint(index);ctx.fillRect(sx-cell*.49,sy-cell*.49,cell*.98,cell*.98);ctx.strokeRect(sx-cell*.49,sy-cell*.49,cell*.98,cell*.98);}}
+   else{ctx.beginPath();ctx.arc(x,y,selected.range*scale,0,Math.PI*2);ctx.fill();ctx.stroke();}
+  }
+ }
+ for(const tower of state.towers){
+  const [x,y]=buildingPoint(tower.tile,tower.size??2),size=cell*(tower.size??2),r=size*.33*.9;
+  ctx.strokeStyle=TOWER[tower.type]+'80';ctx.lineWidth=1.5;
+  ctx.beginPath();
+  {ctx.roundRect(x-size*.42,y-size*.42,size*.84,size*.84,size*.1);ctx.fillStyle='#192c32';ctx.fill();}
+  ctx.stroke();
+  const oldAngle=previousAngles?.get(tower.tile)??tower.angle;
+  const delta=Math.atan2(Math.sin(tower.angle-oldAngle),Math.cos(tower.angle-oldAngle));
+  const trackingAngle=oldAngle+delta*blend;
+  ctx.save();ctx.translate(x,y);ctx.rotate(trackingAngle);ctx.translate(-x,-y);
+  drawTowerIcon(tower.type,x,y,r,tower.upgradeLevel);
+  ctx.restore();
+  if(tower.target){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+Math.cos(trackingAngle)*r*.8,y+Math.sin(trackingAngle)*r*.8,Math.max(1.3,size*.05),0,Math.PI*2);ctx.fill();}
+  if(tower.selling){
+   ctx.fillStyle='#14212aba';ctx.fillRect(x-size*.42,y-size*.42,size*.84,size*.84);
+   const left=x-size*.31,top=y+size*.315,barWidth=size*.62,barHeight=size*.07;
+   ctx.fillStyle='#ffce8f38';ctx.fillRect(left,top,barWidth,barHeight);
+   ctx.fillStyle='#ffce8f';ctx.fillRect(left,top,barWidth*Math.max(0,Math.min(1,tower.sellProgress)),barHeight);
+  }else if(tower.upgrading){
+   const left=x-size*.31,top=y+size*.275,barWidth=size*.62,barHeight=size*.14;
+   ctx.fillStyle='#ff7a0040';ctx.fillRect(left,top,barWidth,barHeight);
+   ctx.fillStyle='#ff7a00';ctx.fillRect(left,top,barWidth*Math.max(0,Math.min(1,tower.upgradeProgress)),barHeight);
+  }else drawUpgradeDots(x,y,size,tower.upgradeLevel);
+
+ }
+ drawBuildPreview();
+ for(const m of state.monsters){
+  let [x,y]=monsterPoint(m);const r=Math.max(1.5,4*scale*(m[11]??(m[5]===3?.26:.12)))*(m[5]===3?.6:.8);
+  if(m[6]===5){ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(x,y+r*.8,r,.25*r,0,0,Math.PI*2);ctx.fill();}
+  const pop=m[15]??0;
+  if(pop>0){ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(x,y+r,r,.4*r,0,0,Math.PI*2);ctx.fill();if(!reduced)y-=Math.sin(Math.PI*(1-pop/.7))*scale*.9;}
+  const form=m[16]??m[6],morph=m[6]===7;
+  let squash=1;
+  if(form===8){
+   const old=previous?.get(m[0]),t=blend;
+   const distance=(old?.[17]??m[17]??0)+((m[17]??0)-(old?.[17]??m[17]??0))*t;
+   const phase=(distance/1.15)%1,arc=reduced?0:Math.sin(Math.PI*phase);
+   ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(x,y+r*.8,r*(1-.2*arc),r*.28,0,0,Math.PI*2);ctx.fill();
+   if(!reduced){squash=phase<.16?.62+.38*phase/.16:phase>.86?1-.38*(phase-.86)/.14:1;y-=arc*r*1.5+r*.8*(1-squash);}
+  }
+  ctx.save();ctx.translate(x,y);
+  if(form===8)ctx.scale(1+.25*(1-squash),squash);else ctx.rotate(m[14]??(m[3]===0?0:Math.PI/2));
+  monsterShape(0,0,r,form,m[13]??0);ctx.fillStyle=COLORS[form];ctx.strokeStyle=form===8?'#fff':form===6&&!morph?'#b8c8d5':'#101e25';ctx.lineWidth=form===8?Math.max(2,r*.26):form===6&&!morph?3:2;ctx.fill();ctx.stroke();
+  if(m[5]===3){ctx.strokeStyle='#ffe3a5';ctx.lineWidth=1;ctx.stroke();}if(form!==8)drawMonsterEyes(r,form===6,form===4);ctx.restore();
+
+  if(m[12]>0){ctx.fillStyle='#ffe284';for(let i=-1;i<=1;i++){ctx.beginPath();ctx.arc(x+i*(r+2),y-r-5,1.5,0,Math.PI*2);ctx.fill();}}
+  if(m[4]<.99){ctx.fillStyle='#14212a';ctx.fillRect(x-r,y-r-5,r*2,3);ctx.fillStyle=form===6?'#b8c8d5':COLORS[form];ctx.fillRect(x-r,y-r-5,r*2*m[4],3);}
+  if(m[0]===state.priorityMonsterId||selectedCreepId===m[0]){ctx.strokeStyle='#fff3c6';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,r+5,0,Math.PI*2);ctx.stroke();}
+ }
+ for(const shot of intervalShots){
+  if(visualTime<shot[5])continue;
+  const traveling=shot[4]===6||shot[4]===4||shot[4]===0;
+  if(traveling&&visualTime-shot[5]>shot[6])continue;
+  const target=traveling?(state.monsters.find(m=>m[0]===shot[7])??previous?.get(shot[7])):null;
+  const [x,y]=point(shot[0],shot[1]),[tx,ty]=target?monsterPoint(target):point(shot[2],shot[3]);
+  ctx.globalAlpha=Math.max(0,1-(visualTime-shot[5])/(traveling?(shot[6]??.6)+.1:.22));ctx.strokeStyle=TOWER[shot[4]];ctx.lineWidth=1.4;
+  if(traveling&&!target)continue;
+  if(shot[4]===0){
+   const flight=Math.min(1,Math.max(0,(visualTime-shot[5])/(shot[6]??.2)));
+   ctx.save();ctx.globalAlpha=1;ctx.fillStyle=TOWER[0];ctx.strokeStyle='#101e25';ctx.lineWidth=1;
+   ctx.beginPath();ctx.arc(x+(tx-x)*flight,y+(ty-y)*flight,Math.max(2.5,scale*.13),0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
+  }else if(shot[4]===6){
+   const flight=Math.min(1,(visualTime-shot[5])/(shot[6]??.6));
+   ctx.save();ctx.translate(x+(tx-x)*flight,y+(ty-y)*flight);ctx.rotate(Math.atan2(ty-y,tx-x));
+   ctx.fillStyle=TOWER[6];ctx.fillRect(-5,-1.5,7,3);ctx.fillStyle='#ffb36d';ctx.beginPath();ctx.moveTo(5,0);ctx.lineTo(2,-2);ctx.lineTo(2,2);ctx.closePath();ctx.fill();ctx.restore();
+  }else if(shot[4]===4){
+   const flight=Math.min(1,(visualTime-shot[5])/(shot[6]??.6)),r=Math.max(3,scale*.16);
+   ctx.save();ctx.translate(x+(tx-x)*flight,y+(ty-y)*flight);ctx.rotate(Math.atan2(ty-y,tx-x));
+   ctx.fillStyle='#36bfff';ctx.strokeStyle='#b9eeff';ctx.lineWidth=1;
+   ctx.beginPath();ctx.moveTo(r,0);ctx.quadraticCurveTo(-r,-r*1.3,-r,0);ctx.quadraticCurveTo(-r,r*1.3,r,0);ctx.fill();ctx.stroke();ctx.restore();
+  }else{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty);ctx.stroke();}
+ }
+ ctx.globalAlpha=1;
+ for(const burst of state.snapBursts??[]){
+  const [x,y]=point(burst.x,burst.y),age=Math.max(0,Math.min(1,(visualTime-burst.born)/.5));
+  ctx.save();ctx.globalAlpha=1-age;ctx.strokeStyle='#ff9c40';ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(x,y,Math.max(1,burst.radius*scale*Math.min(1,age*3)),0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='#fff1d2';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,Math.max(1,burst.radius*scale*age),0,Math.PI*2);ctx.stroke();ctx.restore();
+ }
+ for(const shell of intervalShells){
+  if(visualTime<shell[3]||visualTime-shell[3]>.45)continue;
+  const [x,y]=buildingPoint(shell[0]),[tx,ty]=point(shell[1],shell[2]),t=Math.min(1,(visualTime-shell[3])/.45);
+  const px=x+(tx-x)*t,py=y+(ty-y)*t-(shell[4]?0:Math.sin(t*Math.PI)*cell*1.8);
+  if(shell[4])coldSnowfall(px,py,cell*.22,(shell[5]??layout.cellSize*Math.sqrt(2))*scale,t,reduced?0:visualTime*10);
+  else{ctx.fillStyle='#ffdea3';ctx.beginPath();ctx.arc(px,py,3,0,Math.PI*2);ctx.fill();}
+ }
+ for(const burst of state.coldBursts??[]){
+  const [x,y]=point(burst.x,burst.y),age=Math.max(0,visualTime-burst.born);
+  coldSnowfall(x,y,layout.cellSize*scale*.22,burst.radius*scale,1,reduced?0:visualTime*10,Math.max(0,1-age/.3));
+ }
+ for(const reward of state.goldRewards??[]){
+  const age=Math.max(0,Math.min(1,(visualTime-reward.born)/1.2));if(reward.amount<=0||age>=1)continue;
+  const [x,y]=point(reward.x,reward.y),rise=y-10-(reduced?0:age*30);
+  ctx.save();ctx.globalAlpha=Math.min(1,(1-age)*2);ctx.font='bold 12px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';
+  ctx.fillStyle='#ffd273';ctx.strokeStyle='#8f5b18';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x-7,rise,5,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.strokeStyle='#18232b';ctx.lineWidth=3;ctx.fillText(reward.amount+'G',x+1,rise);ctx.restore();
+ }
+
+}
+
+function coldSnowfall(x,y,startRadius,fullRadius,progress,phase=0,opacity=1){
+ const growth=Math.max(0,Math.min(1,progress)),radius=startRadius+(fullRadius-startRadius)*growth;
+ const count=Math.round(8+20*growth),flakeSize=Math.max(1.25,Math.min(3,scale*.11));
+ ctx.save();ctx.lineWidth=Math.max(.7,scale*.025);
+ // Batch similar flakes so many Freeze towers do not require a stroke per particle.
+ for(let group=0;group<4;group++){
+  ctx.globalAlpha=opacity*(1-(1-(.14+group*.03))*.5);ctx.strokeStyle=group%3?'#b5e6ff':'#e8faff';ctx.beginPath();
+  for(let i=group;i<count;i+=4){
+  // Stable scattered positions expand with the shot; flakes drift without orbiting a vortex.
+  const angle=i*2.399963+.06*Math.sin(phase*.25+i*1.7);
+  const distance=i===0?radius:radius*Math.sqrt((i*.618034+.17)%1);
+  const px=x+Math.cos(angle)*distance,py=y+Math.sin(angle)*distance;
+  const size=flakeSize*(.7+(i%4)*.12),turn=i*.83+phase*.025;
+  for(let axis=0;axis<3;axis++){
+   const a=turn+axis*Math.PI/3,dx=Math.cos(a)*size,dy=Math.sin(a)*size;
+   ctx.moveTo(px-dx,py-dy);ctx.lineTo(px+dx,py+dy);
+  }
+  if(i%4===3){
+   for(let tip=0;tip<6;tip++){
+    const a=turn+tip*Math.PI/3,tx=px+Math.cos(a)*size*.62,ty=py+Math.sin(a)*size*.62;
+    for(const side of [-1,1]){ctx.moveTo(tx,ty);ctx.lineTo(tx+Math.cos(a+side*Math.PI/3)*size*.38,ty+Math.sin(a+side*Math.PI/3)*size*.38);}
+   }
+  }
+  }
+  ctx.stroke();
+ }
+ ctx.restore();return radius;
+}
+function monsterIcon(kind,boss=false){const img=document.createElement('img');img.setAttribute('src','creep'+kind+(boss?'b':'')+'.png');img.className='wave-icon';return img;}
+let railStart=1,railCount=0;
+function updateWaveTiles(){
+ if(railCycle!==state.cycle){
+  railCycle=state.cycle;railPosition=0;railFrame=0;waveNodes.clear();$('wave-tiles').nativeReplace();
+ }
+
+ const first=Math.min(state.waveTiles.length,1+Math.floor(railPosition/(railStep||278)));
+ const count=Math.ceil((document.clientWidth||1920)/(railStep||278))+2;
+ if(railStart!==first||railCount!==count){
+  railStart=first;railCount=count;
+  for(const [level,node] of waveNodes)if(level<first||level>=first+count){node.tile.remove();waveNodes.delete(level);}
+  railStatusDirty=true;
+ }
+ for(const wave of state.waveTiles.slice(first-1,first-1+count)){
+  let node=waveNodes.get(wave.level);
+  if(!node){
+   const tile=document.createElement('button');tile.type='button';tile.className='wave-tile';handler(tile,'click').set=()=>state.config?.trickle?action('send-wave'):action('send-through',wave.level);tile.style.borderColor=COLORS[wave.kind];tile.style.backgroundColor=mixWaveColor(COLORS[wave.kind]);
+   
+   const heading=document.createElement('strong');const label=document.createElement('span');label.className='wave-label';label.textContent=monsterName(wave.kind,wave.boss)+(wave.final?' · FINAL':'');heading.style.color=wave.kind===6?'#c4d2de':COLORS[wave.kind];heading.nativeAppend(monsterIcon(wave.kind,wave.boss),label);
+   const stats=document.createElement('span');stats.className='wave-stats';
+   const hp=document.createElement('span');hp.textContent=money(wave.hp)+' HP';
+   const number=document.createElement('span');number.className='wave-number';number.textContent=String(wave.level);
+   const status=document.createElement('span');stats.nativeAppend(hp,status);tile.nativeAppend(heading,stats,number);const rail=$('wave-tiles'),after=waveNodes.get(wave.level+1);if(after)rail.insertBefore(tile,after.tile);else rail.nativeAppend(tile);
+   const bonus=document.createElement('span');stats.nativeAppend(bonus);
+   node={tile,status,hp,bonus};waveNodes.set(wave.level,node);
+  }
+  const old=node.wave;
+  if(!old||old.remaining!==wave.remaining||old.active!==wave.active)railStatusDirty=true;
+  node.wave=wave;
+  writeHud(node.bonus,'textContent',wave.level===state.wave.nextLevel&&!wave.active&&state.wave.earlyBonus>0?'Early: '+state.wave.earlyBonus+'G':'');
+  writeHud(node.tile,'disabled',!!(busy||state.gameOver||(state.config?.trickle&&(!state.wave.preparing||wave.level!==1))||wave.active));
+  if(old&&old.active===wave.active&&old.hp===wave.hp)continue;
+  node.hp.textContent=money(wave.hp)+' HP';
+  node.tile.title=(wave.active?'Wave '+wave.level+' already sent':'Send waves through '+wave.level)+' · '+monsterName(wave.kind,wave.boss)+(wave.final?' · FINAL':'')+' · '+money(wave.hp)+' HP · Cycle '+(wave.cycle??Math.ceil(wave.level/CREEP_ORDER.length))+' · '+wave.reward+'G per creep'+(wave.kind===8?' · '+CREEP_HELP[8]:'');
+ }
+}
+function animateWaveRail(){
+ if(!state)return;
+ const now=performance.now(),elapsed=railFrame?Math.min(100,now-railFrame):0;railFrame=now;
+ const first=waveNodes.values().next().value;
+ if(!first)return;
+ if(!railStep)railStep=(first.tile.getBoundingClientRect().width||270)+8;
+ const step=railStep;
+ const target=state.wave.scroll*step;
+ // Follow the simulation clock continuously; early sends glide forward instead of jumping.
+ railPosition=reduced?target:railPosition+(target-railPosition)*(1-Math.exp(-elapsed/180));
+ if(Math.abs(target-railPosition)<.05)railPosition=target;
+ if(railStart!==Math.min(state.waveTiles.length,1+Math.floor(railPosition/step)))updateWaveTiles();
+ const offset=Math.round(railPosition-(railStart-1)*step);
+ if(offset!==lastRailTransform){
+  $('wave-tiles').style.transform='translate('+(-offset)+'px,0px)';lastRailTransform=offset;
+ }
+ const boundary=Math.floor((railPosition+1)/step);
+ if(!railStatusDirty&&railBoundary===boundary)return;
+ railStatusDirty=false;railBoundary=boundary;
+ for(const [level,node] of waveNodes){
+  const reachedLeft=(level-1)*step-railPosition<=1;
+  const active=node.wave.active&&reachedLeft;
+  const displayKey=(active?'reached':node.wave.active?'queued':'future')+(node.wave.remaining>0?'living':'clear');
+  if(node.displayKey===displayKey)continue;node.displayKey=displayKey;
+  node.tile.classList.toggle('wave-active',active&&node.wave.remaining>0);
+  node.status.textContent=active?(node.wave.remaining?'Active':'Cleared'):node.wave.active?'Queued':'';
+  node.tile.setAttribute('aria-label','Wave '+level+(node.wave.final?' final':'')+', '+monsterName(node.wave.kind,node.wave.boss)+', '+money(node.wave.hp)+' HP, '+(active?(node.wave.remaining?'active':'cleared'):node.wave.active?'queued':'send this and preceding unsent waves'));
+ }
+}
+function updateUi(){
+ if(!state)return;
+ sceneDirty=true;
+ const score=state.score??{total:0,goldEarned:0,hpDestroyed:0,lifeBonus:0};
+ writeHud($('total-score'),'textContent',money(score.total));
+ writeHud($('active-mode'),'textContent',(state.config?.mode??'Classic')+' · '+(state.config?.difficulty??'Normal'));
+ writeHud($('score-total'),'textContent',money(score.total));writeHud($('score-gold'),'textContent',money(score.goldEarned));
+ writeHud($('score-hp'),'textContent',money(score.hpDestroyed));writeHud($('score-lives'),'textContent',money(score.lifeBonus));
+ const remaining=state.livesRemaining??state.health;
+ writeHud($('score-lives-label'),'textContent','Lives preserved · '+remaining+' × '+money(score.bonusPerLife??1000)+'G');
+
+ updateWaveTiles();
+
+ writeHud($('gold'),'textContent',state.config?.unlimited?'∞':money(state.gold));writeHud($('health'),'textContent',Math.ceil(remaining));
+ writeHud($('review-summary'),'hidden',!reviewing);
+ writeHud($('heat-legend'),'hidden',reviewing!=='heat');
+ for(const button of document.querySelectorAll('[data-build]')){
+  const type=Number(button.dataset.build);
+  writeHud(button,'disabled',busy||state.autoPlay||state.gameOver||restricted(type)||!canAfford(Number(button.dataset.cost)));
+  const locked=restricted(type),pressed=String(type===buildType);
+  if(button.classList.contains('restricted')!==locked)button.classList.toggle('restricted',locked);
+  if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
+ }
+ const tower=selection?.kind==='tile'?selectedTower(selection.id):null;
+ writeHud($('tower-panel'),'hidden',!tower);
+ writeHud($('tower-empty'),'hidden',!!tower);$('tower-inspection').classList.toggle('is-empty',!tower);
+ const creep=selectedCreepId===null?null:state.monsters.find(m=>m[0]===selectedCreepId);
+ if(!creep)selectedCreepId=null;
+ writeHud($('creep-panel'),'hidden',!creep);
+ writeHud($('creep-empty'),'hidden',!!creep);$('creep-inspection').classList.toggle('is-empty',!creep);
+ if(creep){
+  const kind=creep[6],boss=creep[5]===3,form=creep[16]??kind;
+  const name=monsterName(kind,boss);
+  if($('creep-name').dataset.name!==name){$('creep-name').dataset.name=name;$('creep-name').nativeReplace(monsterIcon(kind,boss),document.createTextNode(name));}
+  const fraction=Math.max(0,Math.min(1,creep[4]));
+  writeHud($('creep-health'),'value',fraction);
+  const fmt=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:2});
+  const rows=[['Health',fmt(fraction*creep[7])+' / '+fmt(creep[7])],['Wave',creep[8]],['Movement',form===5?'Flying':'Ground'],['Status',creep[12]>0?'Stunned':'Moving']];
+  if(kind===7)rows.push(['Current form',MONSTERS[form]]);
+  if(kind===4)rows.push(['Generation',creep[13]??0]);
+  const wave=state.waveTiles.find(w=>w.level===creep[8]);
+  if(wave)rows.push(['Bounty',money(kind===4&&(creep[13]??0)>0?0:wave.reward??0)+'G']);
+  writeHud($('creep-stats'),'innerHTML',rows.map(([label,value])=>'<dt>'+label+'</dt><dd>'+value+'</dd>').join(''));
+  writeHud($('creep-ability'),'textContent',CREEP_HELP[kind]);
+ }
+ if(tower){
+  writeHud($('tower-name'),'textContent',NAMES[tower.type]+(tower.type===0&&tower.upgradeLevel===5?' Sniper':' Tower'));
+  const upgrade=$('upgrade-tower');
+  writeHud(upgrade,'hidden',false);
+  writeHud(upgrade.querySelector('b'),'textContent',tower.upgrading?Math.ceil(tower.upgradeRemaining)+'s':tower.canUpgrade?money(tower.upgradeCost)+'G':'MAX');
+  writeHud(upgrade,'title',(tower.upgrading?'Upgrading to level '+(tower.upgradeLevel+1):tower.type===2?'Upgrade adjacent damage boost':tower.type===3?'Upgrade slow strength and fire rate · final upgrade: range and splash':tower.type===5?'Upgrade damage and stun duration':tower.type===0?'Upgrade damage and range · final upgrade: sniper':'Upgrade range, fire rate and damage')+' · '+tower.upgradeLevel+' / '+tower.maxUpgrades);
+  upgrade.setAttribute('aria-label',upgrade.title);
+  writeHud(upgrade,'disabled',busy||state.autoPlay||state.gameOver||state.constructionLocked||tower.selling||tower.upgrading||!tower.canUpgrade||!canAfford(tower.upgradeCost));
+  writeHud($('sell-tower').querySelector('b'),'textContent',tower.selling?'Selling':'+'+money(tower.sell));
+  writeHud($('sell-tower'),'title',tower.upgrading?'Wait for upgrade to complete':state.sellLocked?'Selling restricted':state.wave.preparing?'Sell instantly · Full refund':'Sell in 5 seconds · '+(state.config?.resale??75)+'% refund');
+  writeHud($('sell-tower'),'disabled',busy||state.autoPlay||state.gameOver||tower.selling||tower.upgrading||state.sellLocked);
+  writeHud($('tower-details'),'textContent','Upgrade level '+tower.upgradeLevel+' / '+tower.maxUpgrades);
+  const fmt=n=>Number(n??0).toLocaleString(undefined,{maximumFractionDigits:2});
+  const manual=tower.type===7,support=tower.type===2,volley=tower.type===6?4:1;
+  const rows=[['Damage',fmt(tower.baseDamage??tower.damage)],['Boosted damage',fmt(tower.damage)],['Fire frequency',manual?'Single use':support?'—':fmt(1/tower.interval)+' /s'],['DPS',manual||support?'—':fmt(tower.damage*volley/tower.interval)],['Range',fmt(tower.range/layout.cellSize)+' squares'],['Upgrade',tower.canUpgrade?money(tower.upgradeCost)+'G':'MAX'],['Resale',money(tower.sell)+'G'],['Lifetime kills',fmt(tower.lifetimeKills)],['Lifetime damage',fmt(tower.lifetimeDamage)]];
+  if(tower.type===6)rows.push(['Volley','4 projectiles']);
+  if(support)rows.push(['Damage boost',fmt(tower.boostBonus*100)+'%']);
+  if(manual)rows.push(['Stun',fmt(tower.stunDuration)+'s']);
+  writeHud($('tower-stats'),'innerHTML',rows.map(([label,value])=>'<dt>'+label+'</dt><dd>'+value+'</dd>').join(''));
+  writeHud($('target-preference'),'value',String(tower.preference??0));
+  writeHud($('target-preference'),'disabled',busy||state.autoPlay||state.gameOver||support||manual||tower.selling);
+  writeHud($('activate-snap'),'hidden',!manual);
+  writeHud($('activate-snap'),'disabled',busy||state.autoPlay||state.gameOver||state.wave.preparing||tower.upgrading||tower.selling);
+ }
+ if(state.gameOver&&!reviewing&&!$('end-dialog').open&&!$('title-dialog').open){
+  const title=$('end-title');
+  if(state.won){
+   // Use explicit colors so the native renderer does not depend on browser-only text clipping.
+   title.innerHTML='<span style="color:#87e8bd">V</span><span style="color:#b4e59d">I</span><span style="color:#e4e57e">C</span><span style="color:#ffe075">T</span><span style="color:#ffba76">O</span><span style="color:#faab9e">R</span><span style="color:#f6a5d5">Y</span>';
+   }else title.innerHTML='<img class="defeat-title" src="defeat-title.png" alt="DEFEAT">';
+  title.setAttribute('aria-label',state.won?'VICTORY':'DEFEAT');
+  $('end-dialog').classList.toggle('won',!!state.won);
+  $('end-dialog').classList.toggle('lost',!state.won);
+  $('review-summary').querySelector('.button-label').textContent=state.won?'Return to Victory':'Return to Defeat';
+  $('end-description').textContent=$('active-mode').textContent+' · Wave '+state.wave.level+' / '+(state.wave.total||'Endless')+' · '+state.kills+' defeated · '+remaining+' lives preserved';
+  resize();$('end-dialog').showModal();
+ }
+}
+function action(name,tile=-1,stat=0){
+ if(busy||state.gameOver)return;
+ const result=engine.invokeMethodAsync('Action',name,tile,stat);
+ playCombat(state,result.state);state=result.state;
+ if(!result.success)message(state.message||'Action unavailable.');
+ else if(name==='build'){selection={kind:'tile',id:tile};hoverCell=-1;}
+ updateUi();
+}
+function message(text){
+ $('map-message').textContent=text;toastUntil=performance.now()+3500;
+}
+function advanceGame(now,modal){
+ // Schedule fixed 50 ms steps from animation frames. Keep the fractional remainder.
+ const elapsed=last===null?0:Math.max(0,now-last);last=now;
+ if(modal)clearUpgradeHold();
+ if(!modal&&!busy&&!state.gameOver&&upgradeHeld)tryHeldUpgrade();
+ if(busy||modal||paused||state.gameOver||(state.wave.preparing&&!state.autoPlay)){
+  scheduledStepMs=0;
+  if(clockOrigin!==null)resetMotion();
+  return;
+ }
+ scheduledStepMs+=Math.min(200,elapsed);
+ const steps=Math.floor(scheduledStepMs/50);
+ if(!steps)return;
+ scheduledStepMs-=steps*50;
+ const before=state;
+ state=engine.invokeMethodAsync('Tick',steps*.05,1,false);
+ advanceMotion(before,state,performance.now());playCombat(before,state);
+ sceneDirty=true;
+ if(now>=nextHudRefresh||before.gold!==state.gold||before.wave.level!==state.wave.level||state.gameOver||
+    (selectedCreepId!==null&&!state.monsters.some(m=>m[0]===selectedCreepId))){
+  updateUi();nextHudRefresh=now+100;
+ }
+}
+function chooseBuild(type){
+ if(busy||state.autoPlay||state.gameOver||restricted(type))return;
+ buildType=type;selection=null;
+ hoverCell=lastPointer?cellAt(lastPointer,true):-1;
+ updateUi();
+}
+function updateDifficulty(){
+ const mode=$('mode').value,custom=mode==='Custom Game',c=customSettings();
+ $('difficulty-description').textContent=c.lives+' lives · '+(c.unlimited?'∞':c.gold)+'G · '+c.entrances+' entrance'+(c.entrances===1?'':'s')+' · '+c.growth+'% HP growth';
+ $('mode-description').textContent=custom?'Custom configuration · edit any rule below.':MODES[mode];
+ $('settings-error').textContent='';
+}
+function applyPreset(mode,difficulty){
+ const c=presets.find(p=>p.mode===mode&&p.difficulty===difficulty);
+ if(!c)throw new Error('Missing game preset: '+mode+' / '+difficulty);
+ baseMode=mode;baseDifficulty=difficulty;
+ $('mode').value=mode;$('difficulty').value=difficulty;
+ for(const key of Object.keys(CUSTOM_DEFAULTS))$('custom-'+key).value=String(c[key]);
+ if(c.unlimited)$('custom-gold').value='0';
+ $('custom-towerLimit').value=c.towerLimit===UNLIMITED_TOWERS?'':String(c.towerLimit);
+ for(const [key,id] of Object.entries(FLAGS))$('custom-'+id).checked=c[key];
+ for(const group of ['towers','creeps'])for(let i=0;i<(group==='creeps'?MONSTERS.length:NAMES.length);i++)$('custom-'+group+'-'+i).checked=c[group].includes(i);
+ updateDifficulty();
+}
+function markCustom(){
+ $('mode').value='Custom Game';$('difficulty').value='Custom';updateDifficulty();
+}
+function setupCustom(){
+ for(const [group,names] of [['towers',NAMES],['creeps',MONSTERS]]){
+  const container=$('custom-'+group);container.nativeReplace();
+  const order=group==='creeps'?CREEP_ORDER:names.map((_,i)=>i);
+  order.forEach(i=>{const label=document.createElement('label'),input=document.createElement('input');input.setAttribute('type','checkbox');input.id='custom-'+group+'-'+i;input.checked=true;handler(input,'input').set=markCustom;const description=(group==='creeps'?'Include this creep type in waves: '+CREEP_HELP[i]:'Allow this tower to be built: '+TOWER_HELP[i]);for(const el of [label,input])el.setAttribute('data-help',description);const caption=document.createElement('span');
+   caption.className='choice-caption';
+   if(group==='creeps')caption.nativeAppend(monsterIcon(i));
+   else{const icon=document.createElement('img');icon.setAttribute('src','ui'+(BUILD_ORDER.indexOf(i)+1)+'.png');caption.nativeAppend(icon);}
+   caption.nativeAppend(document.createTextNode(names[i]));
+   label.nativeAppend(input,caption);container.nativeAppend(label);});
+ }
+ for(const grid of document.$$('.custom-grid,.check-grid,.custom-options')){
+  const singleColumn=!!grid.querySelector('label.toggle');
+  let row;
+  Array.from(grid.querySelectorAll('label')).forEach((label,index)=>{
+   if(singleColumn||index%2===0){row=document.createElement('div');row.className='field-row';grid.appendChild(row);}
+   row.appendChild(label);
+  });
+ }
+ for(const reference of document.querySelectorAll('[data-creep]')){
+  const kind=Number(reference.dataset.creep),boss=reference.dataset.boss==='true';
+  reference.nativeReplace(monsterIcon(kind,boss),document.createTextNode(monsterName(kind,boss)));
+ }
+ for(const key of [...Object.keys(CUSTOM_DEFAULTS),'towerLimit',...Object.values(FLAGS)])handler($('custom-'+key),'input').set=markCustom;
+ handler($('restore-defaults'),'click').set=()=>applyPreset('Classic','Normal');
+ handler($('mode'),'input').set=()=>{const mode=$('mode').value;if(mode==='Custom Game')markCustom();else applyPreset(mode,baseDifficulty);};
+ handler($('difficulty'),'input').set=()=>applyPreset(baseMode,$('difficulty').value);
+}
+function customSettings(){
+ const data={};for(const key of Object.keys(CUSTOM_DEFAULTS))data[key]=Number($('custom-'+key).value);
+ for(const group of ['towers','creeps'])data[group]=Array.from({length:group==='creeps'?MONSTERS.length:NAMES.length},(_,i)=>i).filter(i=>$('custom-'+group+'-'+i).checked);
+ for(const [key,id] of Object.entries(FLAGS))data[key]=$('custom-'+id).checked;
+ data.unlimited=String($('custom-gold').value??'').trim()!==''&&data.gold===0;
+ data.ai=$('mode').value==='AI Watch';
+ const limit=String($('custom-towerLimit').value??'');data.towerLimit=limit===''?UNLIMITED_TOWERS:Number(limit);
+ return data;
+}
+function openNewGame(){
+ clearUpgradeHold();
+ reviewing=false;
+ heatCounts=[];heatMax=0;heatHover=-1;
+ updateDifficulty();
+ for(const id of ['end-dialog','help-dialog','quit-dialog'])$(id).close();
+ $('title-dialog').showModal();updateUi();
+}
+async function restart(){
+ if(busy)return;
+ const mode=$('mode').value||'Classic',difficulty=$('difficulty').value||'Normal',custom=mode==='Custom Game'?customSettings():null;
+ if(custom&&!custom.creeps.length){$('settings-error').textContent='Select at least one creep type.';return;}
+ if(custom){
+  for(const key of [...Object.keys(CUSTOM_DEFAULTS),'towerLimit']){
+   const input=$('custom-'+key);const lo=Number(input.getAttribute('min')??0),hi=Number(input.getAttribute('max')??2147483647);
+   if((key!=='towerLimit'&&String(input.value??'').trim()==='')||input.checkValidity?.()===false||custom[key]<lo||custom[key]>hi||!Number.isInteger(custom[key])||(key==='gold'&&custom.gold!==0&&custom.gold<50)||(key==='waves'&&!(custom.waves>=0&&custom.waves<=500))){
+    $('settings-error').textContent=key==='gold'?'Starting gold must be 0 (unlimited) or a whole number from 50 to 10,000.':key==='waves'?'Campaign length must be a whole number from 1 to 500, or 0 for Endless.':'Enter a valid value for each numeric setting.';input.focus?.();return;
+   }
+  }
+ }
+ busy=true;
+ layout=await engine.invokeMethodAsync('RestartMode',mode,difficulty,custom);
+ state=await engine.invokeMethodAsync('Tick',0,1,true);
+ selection=null;selectedCreepId=null;clearUpgradeHold();buildType=null;hoverCell=-1;resetMotion();paused=false;reviewing=false;busy=false;
+ for(const id of ['end-dialog','title-dialog','help-dialog','quit-dialog'])$(id).close();
+ resize();last=null;scheduledStepMs=0;nextHudRefresh=0;updateUi();
+}
+function rememberPointer(event){
+ if(Number.isFinite(event.clientX)&&Number.isFinite(event.clientY))lastPointer={clientX:event.clientX,clientY:event.clientY};
+}
+function cellAt(event,placement=false){
+ const rect=canvas.getBoundingClientRect(),x=(event.clientX-rect.left-ox)/scale,y=(event.clientY-rect.top-oy)/scale;
+ const q=Math.floor(x/layout.cellSize+layout.columns/2),r=Math.floor(y/layout.cellSize+layout.rows/2);
+ if(q<0||r<0||q>=layout.columns||r>=layout.rows)return -1;
+ if(!placement)return r*layout.columns+q;
+ // A 2×2 footprint is stored by its upper-left cell, but positioned by its center.
+ const column=Math.max(0,Math.min(layout.columns-2,Math.round(x/layout.cellSize+layout.columns/2+1e-9)-1));
+ const row=Math.max(0,Math.min(layout.rows-2,Math.round(y/layout.cellSize+layout.rows/2+1e-9)-1));
+ return row*layout.columns+column;
+}
+function tryHeldUpgrade(){
+ if(!upgradeHeld||!state||document.hidden||document.querySelector('dialog[open], #end-dialog[open]')||selection?.kind!=='tile')return;
+ const tower=selectedTower(selection.id);
+ if(tower&&!$('upgrade-tower').disabled)action('upgrade',tower.tile);
+}
+function tryHeldSale(){
+ if(!sellHeld||!state||document.hidden||document.querySelector('dialog[open], #end-dialog[open]')||selection?.kind!=='tile')return;
+ const tower=selectedTower(selection.id);
+ if(tower&&!$('sell-tower').disabled)action('sell',tower.tile);
+}
+function clearUpgradeHold(){upgradeHeld=false;sellHeld=false;}
+function resumeFromQuitDialog(){
+ if(!$('quit-dialog').open)return;
+ $('quit-dialog').close();clearUpgradeHold();resetFrameTiming();updateUi();
+}
+function onKeyUp(event){if(nativeKey(event).toLowerCase()==='u')upgradeHeld=false;if(nativeKey(event).toLowerCase()==='s')sellHeld=false;}
+function onKey(event){
+ if(event.ctrlKey||event.metaKey||event.altKey)return;
+ // Always allow Escape to leave the pause dialog, even if its controls cannot be used.
+ if(nativeKey(event)==='Escape'&&$('quit-dialog').open){
+  event.preventDefault();if(!event.repeat)resumeFromQuitDialog();return;
+ }
+ if(nativeKey(event).toLowerCase()==='u'&&!event.target.closest?.('input,textarea,select,[contenteditable="true"]')&&!document.querySelector('dialog[open], #end-dialog[open]')&&state&&!state.gameOver){
+  event.preventDefault();if(!event.repeat){upgradeHeld=true;tryHeldUpgrade();}return;
+ }
+ if(nativeKey(event).toLowerCase()==='s'&&!event.target.closest?.('input,textarea,select,[contenteditable="true"]')&&!document.querySelector('dialog[open], #end-dialog[open]')&&state&&!state.gameOver){
+  event.preventDefault();if(!event.repeat){sellHeld=true;tryHeldSale();}return;
+ }
+ if(event.repeat){if(event.code==='Space')event.preventDefault();return;}
+ if(event.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;
+ if(document.querySelector('dialog[open], #end-dialog[open]')||!state)return;
+ if(state.gameOver){if(reviewing&&nativeKey(event)==='Escape'){event.preventDefault();$('review-summary').click();}return;}
+ if(event.code==='Space'||nativeKey(event)===' '){event.preventDefault();paused=!paused;resetFrameTiming();return;}
+ if(nativeKey(event).toLowerCase()==='n'){event.preventDefault();if(!busy&&!state.wave.finished&&(!state.config?.trickle||state.wave.preparing))action('send-wave');return;}
+ if(nativeKey(event)==='Escape'){event.preventDefault();selection=null;buildType=null;$('quit-dialog').showModal();updateUi();return;}
+ if(/^[1-8]$/.test(nativeKey(event))){event.preventDefault();const button=document.querySelector('[data-build="'+BUILD_ORDER[Number(nativeKey(event))-1]+'"]');if(!button.disabled)button.click();return;}
+}
+async function start(reference,initial,gamePresets){
+ fpsDisplay=$('fps-display');
+ engine=reference;layout=initial;canvas=$('world');floorCanvas=$('floor');
+ state=await engine.invokeMethodAsync('Tick',0,1,true);resetMotion();selection=null;selectedCreepId=null;buildType=null;busy=false;paused=false;reviewing=false;hoverCell=-1;
+ $('loading').style.display='none';$('restart').disabled=false;
+ $('upgrade-list').nativeReplace();
+ const upgrade=document.createElement('button');upgrade.id='upgrade-tower';upgrade.className='upgrade-row';
+ upgrade.setAttribute('aria-label','Upgrade range, fire rate and damage together');upgrade.setAttribute('aria-keyshortcuts','U');
+ upgrade.innerHTML='<strong>U</strong><b></b>';handler(upgrade,'click').set=()=>action('upgrade',selection.id);$('upgrade-list').nativeAppend(upgrade);
+ const sell=document.createElement('button');sell.id='sell-tower';sell.className='upgrade-row';sell.setAttribute('aria-label','Sell selected tower');sell.setAttribute('aria-keyshortcuts','S');sell.innerHTML='<strong>S</strong><b></b>';
+ handler(sell,'click').set=()=>action('sell',selection.id);$('upgrade-list').nativeAppend(sell);
+ handler($('target-preference'),'change').set=()=>action('target-preference',selection.id,Number($('target-preference').value));
+ handler($('activate-snap'),'click').set=()=>action('activate-snap',selection.id);
+ handler($('restart'),'click').set=openNewGame;handler($('end-restart'),'click').set=openNewGame;handler($('title-play'),'click').set=restart;
+ presets=gamePresets;setupCustom();setupHelp();setupAudio();applyPreset('Classic','Normal');$('title-play').disabled=false;
+ function openReview(mode){
+  if(!state.gameOver)return;
+  if(mode==='heat'){
+   heatCounts=engine.invokeMethodAsync('KillHeatMap');
+   heatMax=Math.max(0,...heatCounts);heatHover=-1;
+   $('heat-max').textContent=money(heatMax)+' kills';
+   $('heat-hover').textContent='Hover over a subsquare for its kill count.';
+  }
+  reviewing=mode;buildType=null;selection=null;selectedCreepId=null;paused=true;
+  $('end-dialog').close();updateUi();
+ }
+ handler($('end-review'),'click').set=()=>openReview('final');
+ handler($('end-heat'),'click').set=()=>openReview('heat');
+ handler($('review-summary'),'click').set=()=>{reviewing=false;selection=null;heatHover=-1;updateUi();};
+ handler($('continue-game'),'click').set=resumeFromQuitDialog;
+ handler($('quit-game'),'click').set=()=>{$('title-dialog').showModal();$('quit-dialog').close();updateUi();};
+ for(const id of ['end-dialog','title-dialog','quit-dialog'])handler($(id),'cancel').set=e=>e.preventDefault();
+ for(const button of document.querySelectorAll('[data-build]'))handler(button,'click').set=()=>chooseBuild(Number(button.dataset.build));
+ handler(canvas.parentElement,'click').set=event=>{
+  if(event.button===2)return;
+  rememberPointer(event);
+  if(busy||state.gameOver&&!reviewing)return;
+  if(reviewing==='heat')return;
+  if(reviewing){const index=cellAt(event),owner=index>=0?selectedTower(index):null;selection=owner?{kind:'tile',id:owner.tile}:null;updateUi();return;}
+  const rect=canvas.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
+  const monster=state.monsters.map(m=>{const [mx,my]=monsterPoint(m);return {m,distance:Math.hypot(mx-x,my-y),radius:Math.max(8,4*scale*(m[11]??(m[5]===3?.26:.12))*(m[5]===3?.6:.8))};}).filter(hit=>hit.distance<hit.radius).sort((a,b)=>a.distance-b.distance)[0]?.m;
+  const index=cellAt(event);
+  const owner=index>=0?selectedTower(index):null;
+  if(monster&&!(sellHeld&&owner)){buildType=null;selection=null;selectedCreepId=monster[0];action('priority-monster',monster[0],state.cycle);return;}
+  selection=index>=0?{kind:'tile',id:owner?.tile??index}:null;
+  if(owner&&sellHeld){buildType=null;updateUi();tryHeldSale();return;}
+  if(index>=0&&state.cells[index]===0){
+   if(buildType!==null&&!state.autoPlay&&!restricted(buildType)&&canAfford(Number(document.querySelector('[data-build="'+buildType+'"]').dataset.cost)))action('build',cellAt(event,true),buildType);
+   else {if(!state.autoPlay)message('Choose a tower type from the grid or press 1–8.');updateUi();}
+  }else if(index>=0&&state.cells[index]!==0){buildType=null;updateUi();}else updateUi();
+ };
+ handler(canvas.parentElement,'wheel').set=e=>e.preventDefault();
+ handler(canvas.parentElement,'contextmenu').set=e=>e.preventDefault();
+ handler(canvas.parentElement,'pointerdown').set=e=>{if(e.button===2)e.preventDefault();};
+ handler(document,'pointermove').set=rememberPointer;
+ handler(canvas.parentElement,'pointermove').set=e=>{rememberPointer(e);if(reviewing==='heat'){const index=cellAt(e);if(index!==heatHover){heatHover=index;sceneDirty=true;$('heat-hover').textContent=index<0?'Hover over a subsquare for its kill count.':'Subsquare '+(index%layout.columns+1)+', '+(Math.floor(index/layout.columns)+1)+': '+money(heatCounts[index]??0)+' kills';}return;}const next=cellAt(e,true);if(next!==hoverCell){hoverCell=next;sceneDirty=true;}};
+ handler(canvas.parentElement,'pointerleave').set=()=>{lastPointer=null;hoverCell=-1;heatHover=-1;if(reviewing==='heat')$('heat-hover').textContent='Hover over a subsquare for its kill count.';sceneDirty=true;};
+ let lastWidth=0,lastHeight=0;setInterval(()=>{if(document.clientWidth!==lastWidth||document.clientHeight!==lastHeight||canvasPixel!==(devicePixelRatio||1)){lastWidth=document.clientWidth;lastHeight=document.clientHeight;adjustLayout();resize();}},180);adjustLayout();document.addEventListener('keydown',onKey);document.addEventListener('keyup',onKeyUp);document.addEventListener('visibilitychange',clearUpgradeHold);document.addEventListener('visibilitychange',resetFrameTiming);globalThis.addEventListener?.('blur',clearUpgradeHold);
+ resize();running=true;last=performance.now();openNewGame();frame=requestAnimationFrame(draw);
+}
+function stop(){
+ lastEffect.clear();
+ if(musicTimer){clearInterval(musicTimer);musicTimer=null;}if(audioContext){audioContext.close().catch(()=>{});audioContext=null;}
+ running=false;clearUpgradeHold();cancelAnimationFrame(frame);observer?.disconnect();document.removeEventListener('keydown',onKey);document.removeEventListener('keyup',onKeyUp);document.removeEventListener('visibilitychange',clearUpgradeHold);document.removeEventListener('visibilitychange',resetFrameTiming);globalThis.removeEventListener?.('blur',clearUpgradeHold);
+}
+
+
+globalThis.bootNative=async function(){
+ try{
+ modals();centerButtonLabels();
+ const help = document.querySelector('#help-dialog');
+const trigger = document.querySelector('#help');
+trigger.addEventListener('click', () => { help.showModal(); trigger.setAttribute('aria-expanded', 'true'); });
+function closeHelp() { help.close(); trigger.setAttribute('aria-expanded','false'); }
+document.querySelector('#close-help').addEventListener('click', closeHelp);
+document.querySelector('#start-watching').addEventListener('click', closeHelp);
+help.addEventListener('close', () => trigger.setAttribute('aria-expanded','false'));
+help.addEventListener('click', e => { if (e.target === help && (e.clientX<help.getBoundingClientRect().left || e.clientX>help.getBoundingClientRect().right || e.clientY<help.getBoundingClientRect().top || e.clientY>help.getBoundingClientRect().bottom)) closeHelp(); });
+
+ const invoke=(...args)=>{const response=JSON.parse(nativeCall(JSON.stringify(args)));if(response.error)throw Error(response.error);return response};
+ await start({invokeMethodAsync:invoke},invoke('GetLayout'),invoke('Presets'));console.log('game ready');
+ }catch(e){console.error(String(e),e.stack);document.$('#loading').textContent=String(e);}
+};</script></body></html>
